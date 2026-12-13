@@ -5,20 +5,20 @@ import { hhmm, parseHHMM } from "@/lib/engine";
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn("block space-y-1.5", className)}>
-      <span className="text-sm font-medium text-cream">{label}</span>
+      <span className="text-sm font-medium text-ink">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+      {hint && <span className="block text-xs text-ink-muted">{hint}</span>}
     </label>
   );
 }
 
-const inputCls = "h-11 w-full rounded-xl border border-input bg-black/20 px-3 text-base text-cream outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/30";
+const inputCls = "h-11 w-full rounded-md border border-ink-muted bg-vellum px-3 text-base text-ink outline-none transition focus:border-lapis focus:ring-2 focus:ring-lapis/30";
 
 export function NativeSelect({ value, onChange, options, className, ariaLabel }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; className?: string; ariaLabel?: string }) {
   return (
     <select aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputCls, "appearance-none bg-[length:1rem] pr-8", className)}>
       {options.map((o) => (
-        <option key={o.value} value={o.value} className="bg-[#0B3B2E] text-[#F5EBD3]">
+        <option key={o.value} value={o.value} className="bg-vellum text-ink">
           {o.label}
         </option>
       ))}
@@ -37,7 +37,7 @@ export function TimeInput({ value, onChange, ariaLabel, className }: { value: nu
 
 export function Chip({ active, onClick, children, className }: { active?: boolean; onClick?: () => void; children: React.ReactNode; className?: string }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={cn("rounded-full border px-3 py-1.5 text-sm transition", active ? "border-gold bg-gold text-forest font-semibold" : "border-input bg-black/20 text-cream hover:border-gold/60", className)}>
+    <button type="button" onClick={onClick} aria-pressed={active} className={cn("min-h-10 rounded-md border px-3 py-1.5 text-sm transition-colors", active ? "border-lapis bg-lapis font-semibold text-on-lapis" : "border-ink bg-transparent text-ink hover:bg-wash-row", className)}>
       {children}
     </button>
   );
