@@ -7,7 +7,11 @@ const SLUG = process.argv[2] ?? "en-tafsir-al-mukhtasar";
 const OUT = process.argv[3] ?? "data-src/tafsir-words.json";
 const AYAS = [...readFileSync("data-src/quran-data.xml", "utf8").matchAll(/<sura index="\d+" ayas="(\d+)"/g)].map((m) => +m[1]);
 
-async function getSurah(s: number): Promise<any> {
+type AyahRow = { ayah: number; text?: string };
+/** The CDN serves either a bare array or `{ ayahs: [...] }` depending on the edition. */
+type SurahJson = AyahRow[] | { ayahs: AyahRow[] };
+
+async function getSurah(s: number): Promise<SurahJson> {
   const urls = [
     `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@${SHA}/tafsir/${SLUG}/${s}.json`,
     `https://raw.githubusercontent.com/spa5k/tafsir_api/${SHA}/tafsir/${SLUG}/${s}.json`,

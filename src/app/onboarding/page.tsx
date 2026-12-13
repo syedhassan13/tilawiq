@@ -14,7 +14,7 @@ import { DEFAULT_PREFS, SPEED_PRESETS, feasibilitySuggestions, speedFromPageSeco
 import { pageRange } from "@/lib/engine/quran";
 import { CITIES } from "@/lib/prayer";
 import { DEFAULT_PROFILE, DEFAULT_RAMADAN_START, DEFAULT_SETTINGS } from "@/lib/store";
-import { ROUTINE_TEMPLATES, uid } from "@/lib/routines";
+import { ROUTINE_TEMPLATES } from "@/lib/routines";
 import { finishOnboarding } from "@/lib/actions";
 import { buildPlan, daysFrom, remainingAtoms, type PlanContext } from "@/lib/planning";
 import { fmtHours } from "@/lib/engine";

@@ -1,5 +1,5 @@
 import type { QuranMeta } from "./engine/types";
-import { juzOf, locate, pageOf, rukuOf } from "./engine/quran";
+import { juzOf, locate, pageOf } from "./engine/quran";
 
 export const surahName = (m: QuranMeta, s: number) => m.suras[s - 1].tname;
 export const surahArabic = (m: QuranMeta, s: number) => m.suras[s - 1].name;
