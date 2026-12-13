@@ -17,13 +17,13 @@ export default function PrivacyPage() {
       </ul>
 
       <h2 className="font-display text-xl">AI features</h2>
-      <p>If you use “describe my routine”, the text you type is sent to a language-model provider (Google Gemini or Groq) to turn it into a structured routine. We remove your name and email first and never send reading history. If no provider is available, a built-in parser handles it on our server instead. The AI never decides your schedule; that is plain calculation.</p>
+      <p>If you use “describe my routine”, the text you type is sent to a language-model provider (Groq) to turn it into a structured routine. We remove your name and email first and never send reading history. If no provider is available, a built-in parser handles it on our server instead. The AI never decides your schedule; that is plain calculation.</p>
 
       <h2 className="font-display text-xl">What we do not do</h2>
       <p>We do not sell data, show ads, or track you across other sites. We do not collect your location: prayer times are calculated on your device from the city you choose.</p>
 
       <h2 className="font-display text-xl">Third parties</h2>
-      <p>Hosting: Vercel. Database and sign-in: Supabase. Optional AI: Google, Groq. Tafsir text is fetched from a public GitHub dataset through our server. Quran text and translations come from the Tanzil Project.</p>
+      <p>Hosting: Vercel. Database and sign-in: Supabase. Optional AI: Groq. Tafsir text is fetched from a public GitHub dataset through our server. Quran text and translations come from the Tanzil Project.</p>
 
       <h2 className="font-display text-xl">Your choices</h2>
       <p>You can erase this device&apos;s data in Settings → Data, sign out to clear the local copy, and ask us to delete your account and everything linked to it by opening an issue or emailing the maintainer listed on the project&apos;s GitHub page.</p>
