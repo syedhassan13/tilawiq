@@ -21,7 +21,8 @@
     "test:watch": "vitest",
     "typecheck": "next typegen && tsc --noEmit",
     "data": "tsx scripts/build-quran-data.mts",
-    "seed:demo": "tsx scripts/seed-demo-user.mts"
+    "seed:demo": "tsx scripts/seed-demo-user.mts",
+    "test:rls": "vitest run tests/rls.integration.test.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.139",
