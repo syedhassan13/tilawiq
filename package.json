@@ -19,7 +19,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "data": "tsx scripts/build-quran-data.mts",
     "seed:demo": "tsx scripts/seed-demo-user.mts"
   },
