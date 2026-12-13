@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
-export const BLOCK_TYPES = ["sleep", "work", "uni", "commute", "meal", "family", "business", "custom"] as const;
+export const BLOCK_TYPES = ["sleep", "work", "uni", "commute", "meal", "family", "business", "busy", "custom"] as const;
 const time = z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/, "HH:MM, 24-hour");
 
 /** The structured-output contract from the plan (§6.8). The LLM only ever fills this in; it never schedules. */

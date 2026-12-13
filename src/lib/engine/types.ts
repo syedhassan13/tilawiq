@@ -3,9 +3,25 @@
 export type Mode = "recitation" | "tarjuma" | "tafsir";
 export type Granularity = "page" | "ruku";
 export type Lang = "en" | "ur";
-export type SlotKind = "after_fajr" | "before_iftar" | "after_taraweeh" | "gap" | "night";
+export type SlotKind = "after_fajr" | "before_iftar" | "after_taraweeh" | "gap" | "night" | "preferred";
 
-export type BlockType = "sleep" | "work" | "uni" | "commute" | "meal" | "family" | "business" | "custom";
+/** Moments of the day a reading time can be tied to. */
+export type AnchorName = "sehri" | "fajr" | "sunrise" | "dhuhr" | "asr" | "maghrib" | "isha" | "taraweeh";
+
+/**
+ * A time the person says is best for them to read. `exact`: starts at clock minute `at`. `before` / `after`: ends / starts
+ * `at` minutes before / after the anchor (`sehri` = start of the pre-dawn meal, `taraweeh` = end of Taraweeh).
+ * It always lasts `minutes`. The planner fills these slots first.
+ */
+export interface ReadingPref {
+  id: string;
+  when: "exact" | "before" | "after";
+  anchor?: AnchorName;
+  at: number;
+  minutes: number;
+}
+
+export type BlockType = "sleep" | "work" | "uni" | "commute" | "meal" | "family" | "business" | "busy" | "custom";
 
 /** A busy block. Minutes since local midnight. `end < start` means it wraps past midnight (e.g. sleep 23:00 -> 04:00). */
 export interface TimeBlock {
@@ -55,6 +71,8 @@ export interface Prefs {
   /** Minimum reading minutes planned on any day that has capacity (keeps streaks alive). */
   minDaily: number;
   preferredSlots: SlotKind[];
+  /** Reading times the person chose (exact or relative to a prayer). Optional for older saved plans. */
+  readingPrefs?: ReadingPref[];
   /** Friday: Jumu'ah replaces Dhuhr and takes longer. */
   jumuahMinutes: number;
 }
@@ -73,6 +91,7 @@ export const DEFAULT_PREFS: Prefs = {
   share: 0.4,
   minDaily: 10,
   preferredSlots: ["after_fajr", "before_iftar"],
+  readingPrefs: [],
   jumuahMinutes: 60,
 };
 
