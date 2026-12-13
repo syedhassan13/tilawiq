@@ -1,30 +1,31 @@
 "use client";
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BookMarked, Check, ChevronDown, Languages, Loader2, ScrollText, Type } from "lucide-react";
+import { Check, ChevronDown, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Chip, NativeSelect } from "@/components/form";
+import { NativeSelect } from "@/components/form";
 import { MarkManualDialog } from "@/components/mark-manual-dialog";
-import { Pill } from "@/components/ui-kit";
+import { AyahMarker, Cartouche, DiamondRule } from "@/components/ornaments";
 import { useApp } from "@/lib/use-app";
+import { useT } from "@/lib/i18n";
 import { useTexts } from "@/lib/quran-client";
-import { ayahIndex, locate } from "@/lib/engine/quran";
+import { ayahIndex, juzOf, locate } from "@/lib/engine/quran";
 import { logRange } from "@/lib/actions";
-import { rangeLabel } from "@/lib/describe";
+import { fmtDur, paraRuku, rangeLabel } from "@/lib/describe";
 import { useStore } from "@/lib/store";
 import { TAFSIR_EDITIONS, cleanTafsir, editionBySlug, fetchTafsir, findTafsir, type TafsirEntry } from "@/lib/tafsir";
 
-const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-const arNum = (n: number) => String(n).replace(/\d/g, (d) => AR_DIGITS[+d]);
 const PAGE = 30;
 
 function ReaderInner() {
   const params = useSearchParams();
   const router = useRouter();
   const app = useApp();
+  const t = useT();
   const set = useStore((s) => s.set);
   const profile = useStore((s) => s.profile);
   const [showEn, setShowEn] = useState(profile.transLang === "en" && profile.showTranslation);
@@ -33,11 +34,12 @@ function ReaderInner() {
   const [tafsirAyah, setTafsirAyah] = useState<number | null>(null);
   const [manual, setManual] = useState(false);
   const [jump, setJump] = useState(false);
+  const [sizeOpen, setSizeOpen] = useState(false);
   const started = useRef<number>(0);
   const texts = useTexts(["arabic", "en.sahih", "ur.jalandhry"]);
   const sentinel = useRef<HTMLDivElement>(null);
 
-  const { core, done, today } = app;
+  const { core, done, today, plan } = app;
   const next = useMemo(() => today?.sessions.find((s) => s.from >= 0 && done?.slice(s.from, s.to + 1).some((x) => !x)), [today, done]);
 
   const range = useMemo<[number, number] | null>(() => {
@@ -71,7 +73,7 @@ function ReaderInner() {
       const r = logRange(range[0], upTo, "app", minutes);
       started.current = Date.now();
       toast.success(upTo >= range[1] ? "Marked as read — JazakAllah khair!" : "Progress saved up to here");
-      r.newBadges.forEach((b) => toast(`🏅 ${b.title}`, { description: b.desc }));
+      r.newBadges.forEach((b) => toast(`${b.title}`, { description: b.desc }));
       if (r.caughtUp) toast.success("Comeback! You caught up.");
     },
     [range],
@@ -85,91 +87,125 @@ function ReaderInner() {
   const shown = Math.min(count, visible);
   const doneInRange = done.slice(from, to + 1).reduce((a, b) => a + b, 0);
 
+  const sittingIdx = today ? today.sessions.findIndex((s) => s.from === from && s.to === to) : -1;
+  const sitting = sittingIdx >= 0 ? today!.sessions[sittingIdx] : null;
+  const title = sitting ? `Sitting ${sittingIdx + 1} · ${rangeLabel(meta, from, to)}` : rangeLabel(meta, from, to);
+  const minutes = sitting ? Math.round(sitting.readingMin) : null;
+  const nextUp = plan?.days
+    .filter((d) => d.dayNo >= app.dayIdx)
+    .flatMap((d) => d.sessions)
+    .find((s) => s.from > to && done.slice(s.from, s.to + 1).some((x) => !x));
+
   return (
-    <div className="rise space-y-3 pb-24">
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl text-cream">Reader</h1>
-          <p className="text-sm text-muted-foreground">{rangeLabel(meta, from, to)}</p>
+    <div className="rise -mx-4 -mt-[22px] flex flex-col">
+      <header className="sticky top-0 z-20 flex flex-col gap-3 bg-parchment px-4 pb-3 pt-[18px]">
+        <div className="flex items-center gap-2">
+          <Link href="/today" aria-label="Back to Today" className="-ms-2.5 flex size-11 items-center justify-center !text-ink">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="rtl:rotate-180"><path d="M15 5l-7 7 7 7" /></svg>
+          </Link>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h1 className="truncate font-display text-[19px] leading-tight text-ink">{title}</h1>
+            <p className="text-xs text-ink-muted">{doneInRange} of {count} ayahs{minutes ? ` · about ${fmtDur(minutes)}` : ""}</p>
+          </div>
+          <button type="button" aria-label="I read in my Mushaf" onClick={() => setManual(true)} className="flex size-11 items-center justify-center text-ink">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z" /><path d="M8 12l2 2 3.5-4" /></svg>
+          </button>
+          <button type="button" aria-label="Go to ayah" onClick={() => setJump(true)} className="-me-2.5 flex size-11 items-center justify-center text-ink">
+            <Search className="size-5" />
+          </button>
         </div>
-        <Pill tone={doneInRange >= count ? "good" : "gold"}>{doneInRange}/{count} read</Pill>
+        <div className="flex items-center gap-2.5">
+          <div role="group" aria-label="Translation language" className="flex overflow-hidden rounded-md border border-ink">
+            <button type="button" aria-pressed={showEn} onClick={() => setShowEn(!showEn)} className={`h-9 px-3.5 text-[13px] font-medium ${showEn ? "bg-ink text-on-lapis" : "text-ink"}`}>English</button>
+            <button type="button" aria-pressed={showUr} onClick={() => setShowUr(!showUr)} className={`amiri h-9 px-3.5 text-[15px] ${showUr ? "bg-ink text-on-lapis" : "text-ink"}`}>اردو</button>
+          </div>
+          <button type="button" aria-expanded={sizeOpen} onClick={() => setSizeOpen(!sizeOpen)} className="h-9 rounded-md border border-rule px-3 text-[13px] text-ink">Aa&nbsp; Size</button>
+          <div className="ms-auto text-xs font-semibold text-gold-text">Para {juzOf(meta, from)} · Ruku {paraRuku(meta, from)}</div>
+        </div>
+        {sizeOpen && (
+          <div className="flex items-center gap-3 rounded-md border border-rule bg-vellum px-3 py-2">
+            <span className="amiri text-sm text-ink-muted" aria-hidden="true">ع</span>
+            <Slider className="flex-1" value={[profile.arabicSize]} min={22} max={48} step={2} onValueChange={(v) => set({ profile: { ...profile, arabicSize: Array.isArray(v) ? v[0] : v } })} aria-label="Arabic font size" />
+            <span className="amiri text-2xl text-ink" aria-hidden="true">ع</span>
+          </div>
+        )}
+        <div aria-hidden="true" className="h-[3px] rounded-sm bg-track"><div className="h-[3px] rounded-sm bg-gold" style={{ width: `${Math.max(2, (doneInRange / count) * 100)}%` }} /></div>
       </header>
 
-      <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-b border-border bg-[#052E25]/95 px-4 py-2 backdrop-blur">
-        <Chip active={showEn} onClick={() => setShowEn(!showEn)} className="!py-1 text-xs"><Languages className="me-1 inline size-3" />English</Chip>
-        <Chip active={showUr} onClick={() => setShowUr(!showUr)} className="!py-1 text-xs"><span className="urdu">اردو</span></Chip>
-        <div className="ms-auto flex items-center gap-2" aria-label="Arabic size">
-          <Type className="size-4 text-muted-foreground" />
-          <Slider className="w-24" value={[profile.arabicSize]} min={22} max={48} step={2} onValueChange={(v) => set({ profile: { ...profile, arabicSize: Array.isArray(v) ? v[0] : v } })} aria-label="Arabic font size" />
-        </div>
-        <Button size="sm" variant="outline" className="h-8" onClick={() => setJump(true)}><BookMarked className="me-1 size-3.5" /> Go to</Button>
-      </div>
-
-      {!ar && (
-        <p className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading the Quran text…</p>
-      )}
+      {!ar && <p className="flex items-center gap-2 px-4 py-8 text-sm text-ink-muted"><Loader2 className="size-4 animate-spin" /> Loading the Quran text…</p>}
 
       {ar && (
-        <div className="space-y-3">
-          {Array.from({ length: shown }, (_, k) => from + k).map((a) => {
-            const loc = locate(meta, a);
-            const surah = meta.suras[loc.surah - 1];
-            const first = loc.ayah === 1;
-            let text = ar[a];
-            let bism: string | null = null;
-            if (first && loc.surah !== 1 && loc.surah !== 9) {
-              const w = text.split(" ");
-              bism = w.slice(0, meta.bismillahWords).join(" ");
-              text = w.slice(meta.bismillahWords).join(" ");
-            }
-            const isDone = done[a] === 1;
-            return (
-              <article key={a} className={`paper rounded-2xl p-4 ${isDone ? "opacity-75" : ""}`} aria-label={`${surah.tname} ${loc.ayah}`}>
-                {first && (
-                  <div className="mb-3 border-b border-[#D4A24C]/50 pb-3 text-center">
-                    <p className="arabic text-2xl text-[#052E25]" lang="ar">سُورَةُ {surah.name}</p>
-                    <p className="muted text-xs">{surah.i}. {surah.tname} — {surah.ename} · {surah.type} · {surah.ayas} ayahs</p>
-                    {bism && <p className="arabic mt-2 text-center" lang="ar" style={{ fontSize: profile.arabicSize - 2 }}>{bism}</p>}
-                  </div>
-                )}
-                <p className="arabic" lang="ar" style={{ fontSize: profile.arabicSize }}>
-                  {text} <span className="text-[#B9852F]">﴿{arNum(loc.ayah)}﴾</span>
-                </p>
-                {showEn && texts["en.sahih"] && <p className="mt-2 text-[15px] leading-relaxed text-[#1b3a30]">{texts["en.sahih"][a]}</p>}
-                {showUr && texts["ur.jalandhry"] && <p className="urdu mt-2 text-lg text-[#1b3a30]" lang="ur">{texts["ur.jalandhry"][a]}</p>}
-                <div className="mt-3 flex items-center justify-between border-t border-[#D4A24C]/30 pt-2 text-xs">
-                  <span className="muted">{loc.surah}:{loc.ayah}{isDone ? " · read ✓" : ""}</span>
-                  <span className="flex gap-1.5">
-                    <button type="button" onClick={() => setTafsirAyah(a)} className="inline-flex items-center gap-1 rounded-full border border-[#0B3B2E]/30 px-2.5 py-1 font-medium text-[#0B3B2E] hover:bg-[#0B3B2E]/10">
-                      <ScrollText className="size-3.5" /> Tafsir
-                    </button>
-                    <button type="button" onClick={() => mark(a)} className="inline-flex items-center gap-1 rounded-full bg-[#0B3B2E] px-2.5 py-1 font-medium text-[#F5EBD3]">
-                      <Check className="size-3.5" /> Read up to here
-                    </button>
-                  </span>
-                </div>
-              </article>
-            );
-          })}
-          {shown < count && <div ref={sentinel} className="flex justify-center py-4 text-muted-foreground"><ChevronDown className="size-5 animate-bounce" /></div>}
-          <p className="px-2 pt-2 text-center text-[11px] text-muted-foreground">
+        <div className="px-3">
+          <div className="border border-gold bg-vellum p-[7px]">
+            <div className="flex flex-col gap-3.5 border-2 border-lapis p-[18px] outline outline-1 -outline-offset-[6px] outline-gold">
+              {Array.from({ length: shown }, (_, k) => from + k).map((a) => {
+                const loc = locate(meta, a);
+                const surah = meta.suras[loc.surah - 1];
+                const first = loc.ayah === 1;
+                let text = ar[a];
+                let bism: string | null = null;
+                if (first && loc.surah !== 1 && loc.surah !== 9) {
+                  const w = text.split(" ");
+                  bism = w.slice(0, meta.bismillahWords).join(" ");
+                  text = w.slice(meta.bismillahWords).join(" ");
+                }
+                const isDone = done[a] === 1;
+                return (
+                  <article key={a} className="flex flex-col gap-3.5" aria-label={`${surah.tname} ${loc.ayah}`}>
+                    {a > from && !first && <DiamondRule />}
+                    {first && (
+                      <div className="flex flex-col items-center gap-2 text-center">
+                        <Cartouche>سُورَةُ {surah.name}</Cartouche>
+                        <p className="text-xs text-ink-muted">{surah.i}. {surah.tname} — {surah.ename} · {surah.type} · {surah.ayas} ayahs</p>
+                        {bism && <p className="arabic text-center text-ink" lang="ar" style={{ fontSize: profile.arabicSize - 2 }}>{bism}</p>}
+                      </div>
+                    )}
+                    <p className="arabic text-justify text-ink" lang="ar" dir="rtl" style={{ fontSize: profile.arabicSize }}>
+                      {text} <AyahMarker n={loc.ayah} />
+                    </p>
+                    {showEn && texts["en.sahih"] && <p className="text-[15px] leading-relaxed text-ink-soft">{texts["en.sahih"][a]}</p>}
+                    {showUr && texts["ur.jalandhry"] && <p className="urdu text-[15px] leading-[2.3] text-ink-soft" lang="ur">{texts["ur.jalandhry"][a]}</p>}
+                    <div className="flex items-center gap-1.5">
+                      <div className="me-auto text-xs font-semibold text-gold-text">{loc.surah} : {loc.ayah}{isDone ? " · read ✓" : ""}</div>
+                      <button type="button" onClick={() => setTafsirAyah(a)} className="h-9 px-2.5 text-[13px] font-medium text-ink">Tafsir</button>
+                      <button type="button" onClick={() => mark(a)} className="flex h-9 items-center gap-1.5 rounded-md border border-lapis px-3 text-[13px] font-semibold text-lapis">
+                        <Check className="size-3.5" strokeWidth={2.4} /> Read up to here
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+              {shown < count && <div ref={sentinel} className="flex justify-center py-2 text-ink-muted"><ChevronDown className="size-5 animate-bounce" /></div>}
+            </div>
+          </div>
+          <p className="px-2 pb-4 pt-3 text-center text-[11px] leading-relaxed text-ink-muted">
             Arabic: Tanzil Project (verbatim, unaltered) · English: Saheeh International · Urdu: Fateh Muhammad Jalandhry. Translations are by their translators; tafsir is shown as published and never written by AI.
           </p>
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-[3.9rem] z-30 border-t border-border bg-[#052E25]/95 p-3 backdrop-blur">
-        <div className="mx-auto flex max-w-xl gap-2">
-          <Button className="h-11 flex-1 font-semibold" onClick={() => mark(to)}><Check className="me-1 size-4" /> Done — mark {count} ayahs read</Button>
-          <Button variant="outline" className="h-11" onClick={() => setManual(true)}>Mushaf</Button>
+      {/* "Finish sitting" dock replaces the tab bar on this screen */}
+      <div className="mb-safe fixed bottom-0 left-1/2 z-40 flex w-full max-w-[480px] -translate-x-1/2 items-center gap-3 bg-lapis px-4 pb-5 pt-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {nextUp ? (
+            <>
+              <div className="text-xs text-on-lapis-muted">Next up after this sitting</div>
+              <div className="truncate text-sm font-semibold text-on-lapis">{rangeLabel(meta, nextUp.from, nextUp.to)}</div>
+            </>
+          ) : (
+            <div className="text-xs text-on-lapis-muted">{t("reader")} · {count} ayahs</div>
+          )}
         </div>
+        <Button variant="gold" className="h-12 px-4 text-sm" onClick={() => mark(to)} aria-label={`Finish sitting — mark ${count} ayahs read`}>
+          Finish sitting
+        </Button>
       </div>
 
       <TafsirSheet ayah={tafsirAyah} onClose={() => setTafsirAyah(null)} defaultLang={profile.transLang} />
       <MarkManualDialog open={manual} onOpenChange={setManual} defaultFrom={from} defaultTo={to} />
       <Sheet open={jump} onOpenChange={setJump}>
-        <SheetContent side="bottom" className="rounded-t-3xl border-gold/30 bg-[#0B3B2E] px-4 pb-8 pt-5">
-          <SheetHeader className="p-0 text-start"><SheetTitle className="font-display text-2xl text-cream">Go to…</SheetTitle><SheetDescription>Open any part of the Quran to read.</SheetDescription></SheetHeader>
+        <SheetContent side="bottom" className="mx-auto max-w-[480px] border-t border-gold bg-vellum px-4 pb-8 pt-5">
+          <SheetHeader className="p-0 text-start"><SheetTitle className="font-display text-2xl text-ink">Go to…</SheetTitle><SheetDescription className="text-ink-muted">Open any part of the Quran to read.</SheetDescription></SheetHeader>
           <JumpTo onGo={(a, b) => { setJump(false); router.push(`/reader?from=${a}&to=${b}`); }} />
         </SheetContent>
       </Sheet>
@@ -222,28 +258,28 @@ function TafsirSheet({ ayah, onClose, defaultLang }: { ayah: number | null; onCl
   const found = data && loc ? findTafsir(data, loc.ayah) : null;
   return (
     <Sheet open={ayah != null} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-3xl border-gold/30 bg-[#F5EBD3] px-4 pb-8 pt-5 text-[#0b2a21]">
+      <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto mx-auto max-w-[480px] border-t border-gold bg-vellum px-4 pb-8 pt-5 text-ink">
         <SheetHeader className="p-0 text-start">
-          <SheetTitle className="font-display text-2xl text-[#052E25]">Tafsir {loc ? `· ${loc.surah}:${loc.ayah}` : ""}</SheetTitle>
-          <SheetDescription className="text-[#4a5b52]">{ed.name} — {ed.author}. Shown exactly as published; Tilawiq&apos;s AI never writes tafsir.</SheetDescription>
+          <SheetTitle className="font-display text-2xl text-ink">Tafsir {loc ? `· ${loc.surah}:${loc.ayah}` : ""}</SheetTitle>
+          <SheetDescription className="text-ink-muted">{ed.name} — {ed.author}. Shown exactly as published; Tilawiq&apos;s AI never writes tafsir.</SheetDescription>
         </SheetHeader>
         <div className="mt-3">
-          <NativeSelect ariaLabel="Tafsir edition" value={ed.slug} onChange={(v) => set({ profile: { ...profile, tafsirId: v } })} options={TAFSIR_EDITIONS.map((e) => ({ value: e.slug, label: `${e.lang === "ur" ? "اردو" : "EN"} · ${e.name} (${e.level})` }))} className="border-[#0B3B2E]/30 bg-white/60 !text-[#052E25]" />
+          <NativeSelect ariaLabel="Tafsir edition" value={ed.slug} onChange={(v) => set({ profile: { ...profile, tafsirId: v } })} options={TAFSIR_EDITIONS.map((e) => ({ value: e.slug, label: `${e.lang === "ur" ? "اردو" : "EN"} · ${e.name} (${e.level})` }))} />
         </div>
         <div className="mt-4">
-          {loading && <p className="flex items-center gap-2 text-sm text-[#4a5b52]"><Loader2 className="size-4 animate-spin" /> Loading…</p>}
-          {err && <p className="text-sm text-red-800">Couldn&apos;t reach the tafsir source (you may be offline). Try again, or pick another edition.</p>}
+          {loading && <p className="flex items-center gap-2 text-sm text-ink-muted"><Loader2 className="size-4 animate-spin" /> Loading…</p>}
+          {err && <p className="text-sm text-vermillion">Couldn&apos;t reach the tafsir source (you may be offline). Try again, or pick another edition.</p>}
           {found && (
             <>
-              {found.from !== loc?.ayah && <p className="mb-2 text-xs text-[#4a5b52]">This commentary covers a group of ayahs beginning at {loc?.surah}:{found.from}.</p>}
+              {found.from !== loc?.ayah && <p className="mb-2 text-xs text-ink-muted">This commentary covers a group of ayahs beginning at {loc?.surah}:{found.from}.</p>}
               <div className={`whitespace-pre-line leading-relaxed ${ed.lang === "ur" ? "urdu text-lg" : "text-[15px]"}`} dir={ed.lang === "ur" ? "rtl" : "ltr"}>
                 {cleanTafsir(found.text)}
               </div>
             </>
           )}
-          {data && !found && <p className="text-sm text-[#4a5b52]">No commentary for this ayah in {ed.name}.</p>}
+          {data && !found && <p className="text-sm text-ink-muted">No commentary for this ayah in {ed.name}.</p>}
         </div>
-        <p className="mt-4 text-[10px] text-[#4a5b52]">Source: spa5k/tafsir_api ({defaultLang === "ur" ? "اردو" : "English"} edition list). Each edition keeps its publisher&apos;s licence — see Credits.</p>
+        <p className="mt-4 text-[10px] text-ink-muted">Source: spa5k/tafsir_api ({defaultLang === "ur" ? "اردو" : "English"} edition list). Each edition keeps its publisher&apos;s licence — see Credits.</p>
       </SheetContent>
     </Sheet>
   );
