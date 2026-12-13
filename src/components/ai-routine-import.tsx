@@ -1,21 +1,23 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import type { Routine } from "@/lib/engine";
+import type { ReadingPref, Routine } from "@/lib/engine";
 import { parseHHMM } from "@/lib/engine";
 import { DAY_KEYS, type RoutineParse } from "@/lib/ai/schema";
 import { BLOCK_META, uid } from "@/lib/routines";
 import { useStore } from "@/lib/store";
+import { timesOf, type TimesCtx } from "@/lib/timetable";
 import { Tag } from "./ui-kit";
 import { Timeline } from "./routine-editor";
 
 const COLORS = ["var(--lapis-soft)", "var(--lapis)", "var(--gold-line)", "var(--gold)", "var(--gold-text)", "var(--gold-wash)"];
 const EXAMPLES = [
   ["English", "I work 9 to 5 and have uni on Mon and Wed 10 to 2. I sleep 11pm to 4am."],
-  ["Roman Urdu", "subah 9 se 5 office, raat ko 12 se 4 sona, taraweeh masjid mein"],
+  ["Story", "I sleep at 12, wake at 4:30, pray tahajjud, sehri at 5, fajr at 5:40, then uni 9 to 2"],
+  ["Roman Urdu", "raat 12 baje so jata hun, saade 4 baje uthta hun, 9 se 5 office, fajr ke baad quran padhta hun"],
   ["اردو", "صبح ۹ سے ۵ دفتر، رات ۱۲ سے ۴ سونا، تراویح"],
 ];
 
@@ -29,17 +31,32 @@ export function toRoutines(parsed: RoutineParse): Routine[] {
   }));
 }
 
-export function AiRoutineImport({ onAdd }: { onAdd: (routines: Routine[], prefs?: RoutineParse["preferences"]) => void }) {
+/** "I read Quran after Fajr / at 9pm" -> entries for the Best-time-to-read list. */
+export function toReadingPrefs(prefs: RoutineParse["preferences"] | undefined): ReadingPref[] {
+  return (prefs?.readingPrefs ?? []).map((r) => ({ id: uid("rp"), when: r.when, anchor: r.anchor, at: r.when === "exact" && r.time ? parseHHMM(r.time) : 0, minutes: r.minutes }));
+}
+
+export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], prefs?: RoutineParse["preferences"]) => void; ctx?: TimesCtx }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ data: RoutineParse; provider: string; fellBack: boolean } | null>(null);
   const tier = useStore((s) => s.profile.tier);
+  // the person's real prayer times (Day 1) let "after fajr" and "sehri" land on their clock
+  const prayer = useMemo(() => {
+    if (!ctx) return undefined;
+    try {
+      const d = timesOf(ctx)[0];
+      return { fajr: d.fajr, sunrise: d.sunrise, dhuhr: d.dhuhr, asr: d.asr, maghrib: d.maghrib, isha: d.isha };
+    } catch {
+      return undefined;
+    }
+  }, [ctx]);
 
   async function run() {
     setBusy(true);
     setRes(null);
     try {
-      const r = await fetch("/api/ai/parse-routine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tier }) });
+      const r = await fetch("/api/ai/parse-routine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tier, ctx: prayer }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error ?? "Could not read that");
       setRes(j);
@@ -81,6 +98,14 @@ export function AiRoutineImport({ onAdd }: { onAdd: (routines: Routine[], prefs?
               <p className="mt-1 text-xs text-ink-muted">{r.blocks.map((b) => `${BLOCK_META[b.type].label} ${String(Math.floor(b.start / 60)).padStart(2, "0")}:${String(b.start % 60).padStart(2, "0")}–${String(Math.floor(b.end / 60)).padStart(2, "0")}:${String(b.end % 60).padStart(2, "0")}`).join(" · ")}</p>
             </div>
           ))}
+          {(res.data.notes?.length ?? 0) > 0 && (
+            <ul className="list-disc space-y-0.5 ps-5 text-xs text-ink-muted">
+              {res.data.notes!.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
+          {res.data.preferences?.readingPrefs?.length ? <p className="text-xs text-ink-muted">I also noted when you like to read the Quran. It will go in “Best time for you to read”.</p> : null}
           {res.data.questions.length > 0 && (
             <ul className="list-disc space-y-0.5 ps-5 text-xs text-gold-text">
               {res.data.questions.map((q) => (
