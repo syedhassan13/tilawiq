@@ -11,7 +11,8 @@ import { Panel, Pill, ProgressRing, SectionTitle } from "@/components/ui-kit";
 import { advanceDay, getAchievements, undoLog } from "@/lib/actions";
 import { useApp } from "@/lib/use-app";
 import { useT } from "@/lib/i18n";
-import { dayStatus, pagesOf } from "@/lib/planning";
+import { pagesIn } from "@/lib/engine/quran";
+import { dayStatus } from "@/lib/planning";
 import { fmtClock, fmtDur, paraRukuLabel, rangeLabel } from "@/lib/describe";
 import { fmtHours } from "@/lib/engine";
 import { useStore } from "@/lib/store";
@@ -67,7 +68,7 @@ export default function TodayPage() {
           </ProgressRing>
           <div className="min-w-0 flex-1">
             <p className="text-xs uppercase tracking-wide text-gold">{t("today_target")}</p>
-            <p className="font-display text-xl leading-tight text-cream">{pagesOf(today.ayahCount).toFixed(1)} {t("pages")} · {fmtDur(today.minutes)}</p>
+            <p className="font-display text-xl leading-tight text-cream">{pagesIn(app.core!.meta, today.from, today.to).toFixed(1)} {t("pages")} · {fmtDur(today.minutes)}</p>
             <p className="mt-1 text-sm text-cream/90">{rangeLabel(meta, today.from, today.to)}</p>
             <p className="text-xs text-muted-foreground">{paraRukuLabel(meta, today.from, today.to)}</p>
           </div>
@@ -87,7 +88,7 @@ export default function TodayPage() {
             <Pill><Clock className="size-3" /> {fmtClock(nextSession.start)} – {fmtClock(nextSession.end)}</Pill>
           </div>
           <p className="mt-1 font-display text-xl text-cream">{rangeLabel(meta, nextSession.from, nextSession.to)}</p>
-          <p className="text-xs text-muted-foreground">{paraRukuLabel(meta, nextSession.from, nextSession.to)} · {pagesOf(nextSession.to - nextSession.from + 1).toFixed(1)} {t("pages")}</p>
+          <p className="text-xs text-muted-foreground">{paraRukuLabel(meta, nextSession.from, nextSession.to)} · {pagesIn(meta, nextSession.from, nextSession.to).toFixed(1)} {t("pages")}</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Link href={`/reader?from=${nextSession.from}&to=${nextSession.to}`}>
               <Button className="h-11 w-full font-semibold"><BookOpen className="me-1 size-4" /> {t("start_reading")}</Button>

@@ -7,7 +7,7 @@ import { juzOf, locate, ayahIndex, pageOf, pageRange } from "@/lib/engine/quran"
 import { paraRuku, paraRukuRange, pageLabel, rangeLabel, rukusInPara, paraRukuLabel } from "@/lib/describe";
 import { getDone, logRange } from "@/lib/actions";
 import { useCore } from "@/lib/quran-client";
-import { AYAHS_PER_PAGE } from "@/lib/planning";
+import { pagesIn } from "@/lib/engine/quran";
 import { Chip, Field, NativeSelect, TextInput } from "./form";
 import type { QuranMeta } from "@/lib/engine";
 
@@ -68,7 +68,7 @@ export function MarkManualDialog({ open, onOpenChange, defaultFrom, defaultTo }:
   if (!meta || !info) return null;
   const save = () => {
     const r = logRange(info.a, info.b, "mushaf");
-    toast.success(`Marked ${info.count} ayahs (${(info.count / AYAHS_PER_PAGE).toFixed(1)} pages) as read. JazakAllah khair!`);
+    toast.success(`Marked ${info.count} ayahs (${pagesIn(meta, info.a, info.b).toFixed(1)} pages) as read. JazakAllah khair!`);
     r.newBadges.forEach((b) => toast(`🏅 ${b.title}`, { description: b.desc }));
     if (r.caughtUp) toast.success("Comeback! You caught up.");
     onOpenChange(false);
@@ -91,7 +91,7 @@ export function MarkManualDialog({ open, onOpenChange, defaultFrom, defaultTo }:
           <Field label="To (end of)"><AyahPicker meta={meta} mode={mode} value={to} onChange={setTo} isEnd /></Field>
           <div className="rounded-xl border border-border bg-black/20 p-3 text-sm">
             <p className="font-medium text-cream">{info.label}</p>
-            <p className="text-xs text-muted-foreground">{info.pr} · Madani {info.pg} · {info.count} ayahs (~{(info.count / AYAHS_PER_PAGE).toFixed(1)} pages)</p>
+            <p className="text-xs text-muted-foreground">{info.pr} · Madani {info.pg} · {info.count} ayahs (~{pagesIn(meta, info.a, info.b).toFixed(1)} pages)</p>
           </div>
           <Button className="w-full" size="lg" onClick={save} disabled={info.count < 1}>Mark as read</Button>
         </div>
