@@ -34,7 +34,7 @@ Everything works with **no keys at all** (rule-based routine parser, local stora
 
 | Variable | Purpose |
 |---|---|
-| `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL` | Primary free LLM (default `gemini-3.5-flash-lite`) for routine text → JSON and explaining catch-up options |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Free LLM on Groq (default `openai/gpt-oss-120b`, then `gpt-oss-20b`, then `llama-3.3-70b-versatile`) for routine text → JSON and explaining catch-up options. Used for every user, free or not |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Fallback LLM (default `openai/gpt-oss-20b`) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional sign-in + cloud sync |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only.** Push cron route + `npm run seed:demo` |
@@ -80,7 +80,7 @@ Use **Demo: skip to the next day** on Today to show a missed day triggering the 
 
 - `src/lib/engine/` — time windows from the routine + prayer times (`adhan`, Karachi / Hanafi default), per-ayah minute weights
   (recitation / +tarjuma / +tafseer), water-filling allocation over the 30 days, snapping to ruku/page ends, session packing, and the re-planner. See `DECISIONS.md`.
-- `src/lib/ai/` — Gemini Flash-Lite → Groq → rule-based fallback. Output is validated with Zod; only schedule text is sent, never names or emails.
+- `src/lib/ai/` — Groq models → rule-based fallback. The rule-based reader (`heuristic.ts`, `timeparse.ts`, `lexicon.ts`) reads the day as a story (events in order, am/pm from context, typos, Roman Urdu/Urdu) and also cross-checks the model (`check.ts` drops blocks whose times are not in the text). Output is validated with Zod; only schedule text is sent, never names or emails.
 - `public/quran/*.json` — generated from verbatim Tanzil files in `data-src/` by `npm run data` (counts are validated: 6236 / 114 / 30 / 556 / 604).
 
 `DECISIONS.md` lists every place where the build plan was verified or found out of date (QF API migration, Groq limits, AI SDK 7, …).
