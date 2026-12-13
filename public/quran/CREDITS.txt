@@ -1,0 +1,4 @@
+Quran text: Tanzil Project (https://tanzil.net) - Uthmani, verbatim, v1.1. Licence: verbatim copying permitted with attribution and a link to tanzil.net; the original copyright notice is in data-src/uthmani.txt.
+English: Saheeh International (via Tanzil, en.sahih). Urdu: Fateh Muhammad Jalandhry (via Tanzil, ur.jalandhry). Translations: non-commercial use only per tanzil.net/trans.
+Structure metadata (juz, ruku, page, sajda): Tanzil quran-data.xml (CC-BY).
+Tafsir: Tafsir Center for Quranic Studies "Al-Mukhtasar" and others via github.com/spa5k/tafsir_api (sources: QUL / quran.com / altafsir.com). Per-edition licences remain with their publishers.
