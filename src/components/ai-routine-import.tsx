@@ -8,7 +8,7 @@ import type { ReadingPref, Routine } from "@/lib/engine";
 import { parseHHMM } from "@/lib/engine";
 import { DAY_KEYS, type RoutineParse } from "@/lib/ai/schema";
 import { BLOCK_META, uid } from "@/lib/routines";
-import { useStore } from "@/lib/store";
+import { authHeaders } from "@/lib/supabase/auth-header";
 import { timesOf, type TimesCtx } from "@/lib/timetable";
 import { Tag } from "./ui-kit";
 import { Timeline } from "./routine-editor";
@@ -54,7 +54,6 @@ export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], p
     };
   }, []);
   const useAi = engine === "ai" && ai?.on === true;
-  const tier = useStore((s) => s.profile.tier);
   // the person's real prayer times (Day 1) let "after fajr" and "sehri" land on their clock
   const prayer = useMemo(() => {
     if (!ctx) return undefined;
@@ -70,7 +69,7 @@ export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], p
     setBusy(true);
     setRes(null);
     try {
-      const r = await fetch("/api/ai/parse-routine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tier, ctx: prayer, engine: useAi ? "ai" : "rules" }) });
+      const r = await fetch("/api/ai/parse-routine", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ text, ctx: prayer, engine: useAi ? "ai" : "rules" }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error ?? "Could not read that");
       setRes({ ...j, engine: useAi ? "ai" : "rules" });

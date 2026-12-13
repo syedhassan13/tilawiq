@@ -21,7 +21,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 function friendly(msg: string): string {
   if (/email/i.test(msg) && /(invalid|not valid|format)/i.test(msg)) return "That email address was not accepted. Check the spelling (for example name@gmail.com) and try again. If it is correct, try another email or contact support.";
   if (/invalid login/i.test(msg)) return "That email and password do not match. If you are new, choose “Create account”.";
-  if (/already registered|already been registered/i.test(msg)) return "That email already has an account. Try signing in instead.";
+  if (/already registered|already been registered/i.test(msg)) return "We could not create that account. If you already have one, sign in or use “Forgot your password?”.";
   if (/rate limit|too many/i.test(msg)) return "Too many attempts. Please wait a few minutes and try again.";
   if (/password/i.test(msg) && /(least|weak|short)/i.test(msg)) return "Choose a stronger password (at least 8 characters).";
   return msg;

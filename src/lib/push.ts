@@ -1,4 +1,5 @@
 import * as webpush from "web-push";
+import { isAllowedPushEndpoint } from "./security";
 
 let configured = false;
 export function pushConfigured(): boolean {
@@ -15,5 +16,5 @@ export function getWebPush() {
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 export const isPushSub = (s: unknown): s is PushSub => {
   const x = s as PushSub;
-  return !!x && typeof x.endpoint === "string" && x.endpoint.startsWith("https://") && typeof x.keys?.p256dh === "string" && typeof x.keys?.auth === "string";
+  return !!x && typeof x.endpoint === "string" && isAllowedPushEndpoint(x.endpoint) && typeof x.keys?.p256dh === "string" && typeof x.keys?.auth === "string";
 };

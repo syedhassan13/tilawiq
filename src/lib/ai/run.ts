@@ -31,6 +31,7 @@ async function askJson<T>(p: Provider, schema: ZodType<T>, system: string, promp
         providerOptions: p.options,
         maxRetries: 0,
         timeout: TIMEOUT_MS,
+        maxOutputTokens: 3000,
       });
       const json = extractJson(text);
       if (json === null) throw new Error("no JSON in reply");

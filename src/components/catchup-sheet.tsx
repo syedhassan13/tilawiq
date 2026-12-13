@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { acceptOption, getDayNo, replanOptions } from "@/lib/actions";
 import { useStore } from "@/lib/store";
+import { authHeaders } from "@/lib/supabase/auth-header";
 import { Tag } from "./ui-kit";
 import type { CatchUpOption } from "@/lib/engine";
 
@@ -52,16 +53,18 @@ export function CatchUpSheet({ open, onOpenChange }: { open: boolean; onOpenChan
     let live = true;
     setLoading(true);
     setWords(null);
-    fetch("/api/ai/explain", {
+    authHeaders()
+      .then((headers) =>
+        fetch("/api/ai/explain", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers,
       body: JSON.stringify({
         lang: profile.uiLang,
-        tier: profile.tier,
         behindPages: res.behindPages,
         options: res.options.map((o) => ({ id: o.id, title: o.title, summary: o.summary, finishDay: o.finishDay, maxIncreasePct: Math.round(o.maxIncrease * 100), facts: o.facts })),
       }),
-    })
+    }),
+      )
       .then((r) => r.json())
       .then((j) => live && j.ok && setWords({ intro: j.intro, texts: Object.fromEntries(j.options.map((o: { id: string; text: string }) => [o.id, o.text])), provider: j.provider }))
       .catch(() => {})
@@ -69,7 +72,7 @@ export function CatchUpSheet({ open, onOpenChange }: { open: boolean; onOpenChan
     return () => {
       live = false;
     };
-  }, [open, res, profile.uiLang, profile.tier]);
+  }, [open, res, profile.uiLang]);
 
   function apply(o: CatchUpOption) {
     acceptOption(o);

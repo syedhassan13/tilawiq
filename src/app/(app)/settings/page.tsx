@@ -19,6 +19,7 @@ import { addDays, type Granularity, type Mode } from "@/lib/engine";
 import { loadDemo, rebuildPlan, signOutLocal } from "@/lib/actions";
 import { buildICS, downloadText } from "@/lib/ics";
 import { getSupabase } from "@/lib/supabase/client";
+import { authHeaders } from "@/lib/supabase/auth-header";
 import { signOutCloud, syncNow, useCloud } from "@/lib/cloud";
 import { isIOS, isStandalone, showLocalNotification, subscribePush, syncServerReminders } from "@/lib/reminders";
 import { useT } from "@/lib/i18n";
@@ -85,6 +86,24 @@ export default function SettingsPage() {
     setBusy(false);
     if (useCloud.getState().status === "synced") toast.success("Saved to your account");
     else toast.error(useCloud.getState().error ?? "Could not sync — will retry");
+  }
+
+  async function deleteAccount() {
+    if (!confirm("Delete your account? Your plan, routines, progress and reminders are erased from our servers and this device. This cannot be undone.")) return;
+    setBusy(true);
+    try {
+      const r = await fetch("/api/account/delete", { method: "POST", headers: await authHeaders() });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error ?? "Could not delete the account");
+      localStorage.removeItem("tilawiq-dirty"); // nothing left to upload
+      await signOutCloud();
+      toast.success("Your account and data were deleted");
+      router.push("/");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function doSignOut() {
@@ -257,6 +276,11 @@ export default function SettingsPage() {
       <Panel className="space-y-2">
         <Button variant="outline" className="w-full" onClick={() => { loadDemo(); toast.success("Demo account loaded"); router.push("/today"); }}>Load the demo account</Button>
         <Button variant="outline" className="w-full text-vermillion" onClick={() => { if (confirm("Delete all your plans and progress from this device?")) { signOutLocal(); router.push("/"); } }}><Trash2 className="me-1 size-4" /> Erase everything on this device</Button>
+        {cloud.userId && (
+          <Button variant="outline" className="w-full text-vermillion" disabled={busy} onClick={deleteAccount}>
+            <Trash2 className="me-1 size-4" /> Delete my account and cloud data
+          </Button>
+        )}
         <Link href="/credits" className="block pt-1 text-center text-xs text-vermillion underline underline-offset-2">Credits &amp; sources</Link>
       </Panel>
     </div>

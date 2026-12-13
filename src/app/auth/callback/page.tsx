@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getSupabase } from "@/lib/supabase/client";
 import { LogoMark } from "@/components/logo";
+import { safeNextPath } from "@/lib/security";
 
 /** Landing page for e-mail confirmation and password-reset links. The Supabase client exchanges the code in the URL itself. */
 function Callback() {
@@ -14,7 +15,7 @@ function Callback() {
   useEffect(() => {
     const sb = getSupabase();
     if (!sb) return router.replace("/");
-    const next = params.get("next") || "/login";
+    const next = safeNextPath(params.get("next"), "/login");
     const err = params.get("error_description") || new URLSearchParams(window.location.hash.slice(1)).get("error_description");
     if (err) return setFailed(true);
     let done = false;

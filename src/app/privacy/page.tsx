@@ -26,7 +26,7 @@ export default function PrivacyPage() {
       <p>Hosting: Vercel. Database and sign-in: Supabase. Optional AI: Groq. Tafsir text is fetched from a public GitHub dataset through our server. Quran text and translations come from the Tanzil Project.</p>
 
       <h2 className="font-display text-xl">Your choices</h2>
-      <p>You can erase this device&apos;s data in Settings → Data, sign out to clear the local copy, and ask us to delete your account and everything linked to it by opening an issue or emailing the maintainer listed on the project&apos;s GitHub page.</p>
+      <p>You can erase this device&apos;s data in Settings → Data, sign out to clear the local copy, and delete your account and everything linked to it yourself in Settings → Data → “Delete my account and cloud data”. That erases your plans, routines, progress and reminders from our database straight away. To report a security problem, see /.well-known/security.txt.</p>
     </main>
   );
 }

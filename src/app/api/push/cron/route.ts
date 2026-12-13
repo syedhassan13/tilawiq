@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { getWebPush, pushConfigured } from "@/lib/push";
 import { adminClient } from "@/lib/supabase/admin";
+import { safeEqual } from "@/lib/security";
 
 /**
  * Sends due reminders. Call it every minute from Supabase pg_cron (net.http_get) or any external scheduler with
  * `Authorization: Bearer $CRON_SECRET`. (Vercel Hobby cron is daily only, so it cannot be the main scheduler.)
  */
 export async function GET(req: Request) {
-  if (!process.env.CRON_SECRET || req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!process.env.CRON_SECRET || !safeEqual(req.headers.get("authorization") ?? "", `Bearer ${process.env.CRON_SECRET}`)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const admin = adminClient();
   if (!admin || !pushConfigured()) return NextResponse.json({ ok: false, error: "Supabase or VAPID not configured" }, { status: 501 });
   const wp = getWebPush();
