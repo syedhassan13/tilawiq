@@ -73,6 +73,10 @@ export async function parseRoutine(text: string, tier: "free" | "premium" = "fre
       try {
         const raw = await askJson(p, RoutineParseSchema, SYSTEM_PARSE, prompt);
         const { data } = checkParse(raw, clean);
+        // the model often skips "I read Quran after fajr"; the rules find it reliably, so keep theirs when the model has none
+        if (!data.preferences?.readingPrefs?.length && draft.preferences?.readingPrefs?.length) {
+          data.preferences = { ...data.preferences, readingPrefs: draft.preferences.readingPrefs, preferredSlots: data.preferences?.preferredSlots ?? draft.preferences.preferredSlots };
+        }
         const gotSomething = blockCount(data) > 0 || !!data.preferences?.readingPrefs?.length || !!data.preferences?.taraweeh;
         if (!gotSomething) {
           errors.push(`${p.name}:${p.label}: nothing usable`);
