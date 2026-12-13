@@ -55,7 +55,7 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}
 
 const blockCount = (d: RoutineParse) => d.routines.reduce((n, r) => n + r.blocks.length, 0);
 
-export async function parseRoutine(text: string, tier: "free" | "premium" = "free", ctx?: Partial<PrayerCtx>): Promise<ParseOutcome> {
+export async function parseRoutine(text: string, tier: "free" | "premium" = "free", ctx?: Partial<PrayerCtx>, engine: "ai" | "rules" = "ai"): Promise<ParseOutcome> {
   const clean = scrub(text.trim());
   const key = `${tier}:${ctx?.fajr ?? ""}:${clean.toLowerCase().replace(/\s+/g, " ")}`;
   const hit = cache.get(key);
@@ -63,7 +63,8 @@ export async function parseRoutine(text: string, tier: "free" | "premium" = "fre
   const errors: string[] = [];
   // the rule-based reader always runs: it is the fallback, a hint for the model, and a cross-check on the model's answer
   const draft = heuristicParse(clean, ctx);
-  const chain = providerChain(tier);
+  const chain = engine === "rules" ? [] : providerChain(tier);
+  if (engine === "ai" && !chain.length) errors.push("AI is not set up on this server");
   if (chain.length) {
     const times = ctx && ctx.fajr !== undefined ? `Prayer times in the person's city on day 1: Fajr ${hhmm(ctx.fajr)}, Sunrise ${hhmm(ctx.sunrise ?? ctx.fajr + 80)}, Dhuhr ${hhmm(ctx.dhuhr ?? 750)}, Asr ${hhmm(ctx.asr ?? 960)}, Maghrib/Iftar ${hhmm(ctx.maghrib ?? 1080)}, Isha ${hhmm(ctx.isha ?? 1170)}. Sehri ends at Fajr.\n` : "";
     const hint = draft.routines.length ? `\nA simple rule-based reader produced this draft. It can be wrong; use it only as a hint and fix its mistakes:\n${JSON.stringify(draft.routines)}\n` : "";

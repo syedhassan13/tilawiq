@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,21 @@ export function toReadingPrefs(prefs: RoutineParse["preferences"] | undefined): 
 export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], prefs?: RoutineParse["preferences"]) => void; ctx?: TimesCtx }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<{ data: RoutineParse; provider: string; fellBack: boolean } | null>(null);
+  const [res, setRes] = useState<{ data: RoutineParse; provider: string; fellBack: boolean; engine: "ai" | "rules" } | null>(null);
+  // is the AI (Groq) switched on for this site? and which engine did the person pick
+  const [ai, setAi] = useState<{ on: boolean; model: string | null } | null>(null);
+  const [engine, setEngine] = useState<"ai" | "rules">("ai");
+  useEffect(() => {
+    let live = true;
+    fetch("/api/ai/parse-routine")
+      .then((r) => r.json())
+      .then((j) => live && setAi({ on: !!j.ai, model: j.model ?? null }))
+      .catch(() => live && setAi({ on: false, model: null }));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const useAi = engine === "ai" && ai?.on === true;
   const tier = useStore((s) => s.profile.tier);
   // the person's real prayer times (Day 1) let "after fajr" and "sehri" land on their clock
   const prayer = useMemo(() => {
@@ -56,10 +70,11 @@ export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], p
     setBusy(true);
     setRes(null);
     try {
-      const r = await fetch("/api/ai/parse-routine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tier, ctx: prayer }) });
+      const r = await fetch("/api/ai/parse-routine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tier, ctx: prayer, engine: useAi ? "ai" : "rules" }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error ?? "Could not read that");
-      setRes(j);
+      setRes({ ...j, engine: useAi ? "ai" : "rules" });
+      if (useAi && j.fellBack) toast.message("The AI did not answer, so I used the built-in reader instead.");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -70,6 +85,14 @@ export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], p
   const routines = res ? toRoutines(res.data) : [];
   return (
     <div className="space-y-3">
+      <div role="radiogroup" aria-label="How should I read your day?" className="grid grid-cols-2 gap-1 rounded-lg border border-rule bg-vellum p-1 text-sm">
+        {([["ai", "Smart AI", ai?.on === false ? "not set up yet" : "Groq"], ["rules", "Built-in", "works offline"]] as const).map(([k, l, sub]) => (
+          <button key={k} type="button" role="radio" aria-checked={engine === k} disabled={k === "ai" && ai?.on === false} onClick={() => setEngine(k)} className={`rounded-md px-3 py-1.5 text-start transition disabled:opacity-50 ${(k === "ai" ? useAi || (engine === "ai" && ai === null) : engine === "rules" || ai?.on === false) ? "bg-lapis text-white" : "text-ink-muted hover:text-ink"}`}>
+            <span className="block font-medium">{l}</span>
+            <span className="block text-[11px] opacity-80">{sub}</span>
+          </button>
+        ))}
+      </div>
       <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1500} placeholder="Describe your day in English, اردو or Roman Urdu…" className="rounded-lg bg-vellum text-base" dir="auto" />
       <div className="flex flex-wrap gap-1.5">
         {EXAMPLES.map(([l, ex]) => (
@@ -81,12 +104,12 @@ export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], p
       <Button type="button" onClick={run} disabled={busy || text.trim().length < 3} className="w-full">
         {busy ? <Loader2 className="me-1 size-4 animate-spin" /> : <Sparkles className="me-1 size-4" />} Understand my day
       </Button>
-      <p className="text-[11px] text-ink-muted">Only this text is sent (emails and phone numbers are removed). The AI only fills in times — the schedule maths is done on your device.</p>
+      <p className="text-[11px] text-ink-muted">Only this text is sent (emails and phone numbers are removed). The AI only fills in times; the schedule maths is done on your device.</p>
       {res && (
         <div className="space-y-3 rounded-lg border border-gold bg-vellum p-3">
           <div className="flex flex-wrap items-center gap-2">
             <Tag tone={res.data.confidence > 0.6 ? "good" : "warn"}>{Math.round(res.data.confidence * 100)}% confident</Tag>
-            <Tag tone="gold">{res.fellBack ? "read by built-in rules" : `AI · ${res.provider.split(":")[0]}`}</Tag>
+            <Tag tone="gold">{res.fellBack ? "read by built-in rules" : `AI · ${res.provider.split(":")[1] ?? res.provider}`}</Tag>
           </div>
           {routines.length === 0 && <p className="text-sm text-ink-muted">No times found yet.</p>}
           {routines.map((r) => (
