@@ -1,12 +1,19 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Plus, RefreshCw } from "lucide-react";
+import { Download, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AiRoutineImport } from "@/components/ai-routine-import";
 import { RoutineEditor, Timeline } from "@/components/routine-editor";
 import { Chip } from "@/components/form";
 import { Panel, Tag, SectionTitle } from "@/components/ui-kit";
+import { ReadingTimesEditor } from "@/components/reading-times";
+import { WeekTimetable } from "@/components/week-timetable";
+import { TimesButton } from "@/components/prayer-table";
+import { useTimesCtx } from "@/lib/use-times";
+import { weekTimetable } from "@/lib/timetable";
+import { downloadPlanPdf } from "@/lib/pdf";
+import { buildICS, downloadText } from "@/lib/ics";
 import { buildWindows, dayInputs, weekdayOf, type Routine } from "@/lib/engine";
 import { ROUTINE_TEMPLATES } from "@/lib/routines";
 import { prayersFn } from "@/lib/planning";
@@ -20,11 +27,35 @@ export default function RoutinesPage() {
   const settings = useStore((s) => s.settings);
   const profile = useStore((s) => s.profile);
   const set = useStore((s) => s.set);
+  const dateAssignments = useStore((s) => s.dateAssignments);
   const app = useApp();
   const [open, setOpen] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const times = useTimesCtx();
 
   const update = (rs: Routine[]) => { set({ routines: rs }); setDirty(true); };
+
+  const week = useMemo(() => weekTimetable({ routines, dateAssignments: dateAssignments, prefs: settings.prefs, plan: app.plan, times }), [routines, dateAssignments, settings.prefs, app.plan, times]);
+  const editBlock = (blockId?: string) => {
+    const r = routines.find((x) => x.blocks.some((b) => b.id === blockId));
+    if (r) {
+      setOpen(r.id);
+      document.getElementById(`routine-${r.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+  async function pdf() {
+    if (!app.plan || !app.core) return;
+    setPdfBusy(true);
+    try {
+      await downloadPlanPdf({ name: profile.name || undefined, times, prefs: settings.prefs, routines, dateAssignments: dateAssignments, plan: app.plan, meta: app.core.meta });
+      toast.success("PDF saved to your downloads");
+    } catch {
+      toast.error("Could not make the PDF. Try again.");
+    } finally {
+      setPdfBusy(false);
+    }
+  }
 
   // Free windows on the first day each routine applies - shows the time model at work
   const preview = useMemo(() => {
@@ -52,7 +83,7 @@ export default function RoutinesPage() {
 
       <div className="space-y-3">
         {routines.map((r) => (
-          <Panel key={r.id}>
+          <Panel key={r.id} id={`routine-${r.id}`} className="scroll-mt-4">
             <button type="button" className="flex w-full items-center justify-between text-start" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
               <span>
                 <span className="font-display text-xl text-ink">{r.name}</span>
@@ -62,7 +93,7 @@ export default function RoutinesPage() {
             </button>
             {open === r.id ? (
               <div className="mt-3">
-                <RoutineEditor routine={r} onChange={(nr) => update(routines.map((x) => (x.id === r.id ? nr : x)))} onDelete={() => { update(routines.filter((x) => x.id !== r.id)); setOpen(null); }} />
+                <RoutineEditor routine={r} times={times} onChange={(nr) => update(routines.map((x) => (x.id === r.id ? nr : x)))} onDelete={() => { update(routines.filter((x) => x.id !== r.id)); setOpen(null); }} />
               </div>
             ) : (
               <Timeline blocks={r.blocks} className="mt-2" />
@@ -89,6 +120,24 @@ export default function RoutinesPage() {
       <Panel>
         <p className="mb-2 font-display text-lg text-ink">…or describe it</p>
         <AiRoutineImport onAdd={(r) => update([...routines, ...r])} />
+      </Panel>
+      <SectionTitle action={<TimesButton ctx={times} />}>Best time for you to read</SectionTitle>
+      <Panel>
+        <ReadingTimesEditor value={settings.prefs.readingPrefs ?? []} onChange={(v) => { set({ settings: { ...settings, prefs: { ...settings.prefs, readingPrefs: v } } }); setDirty(true); }} prefs={settings.prefs} times={times} />
+      </Panel>
+
+      <SectionTitle>My weekly timetable</SectionTitle>
+      <Panel>
+        {dirty && <p className="mb-2 text-xs text-vermillion">You changed something. Tap “Update my plan from today” above to refresh the Quran times below.</p>}
+        <WeekTimetable days={week} onEdit={editBlock} initialWeekday={new Date().getDay()} />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button variant="outline" className="h-11" onClick={pdf} disabled={pdfBusy || !app.plan}>
+            <Download className="me-1 size-4" /> {pdfBusy ? "Making PDF…" : "Download PDF"}
+          </Button>
+          <Button variant="outline" className="h-11" disabled={!app.plan || !app.core} onClick={() => app.plan && app.core && (downloadText("tilawiq-ramadan.ics", buildICS({ plan: app.plan, meta: app.core.meta, fromDay: 1, leadMin: 10 })), toast.success("Calendar file saved"))}>
+            Add to calendar
+          </Button>
+        </div>
       </Panel>
       <p className="px-1 text-center text-xs text-ink-muted">Day {app.dayIdx}: changes only affect today and later days. Past days stay as they were.</p>
     </div>

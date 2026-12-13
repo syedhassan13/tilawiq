@@ -11,7 +11,10 @@ import { Chip, Field, NativeSelect, TextInput } from "@/components/form";
 import { Panel, SectionTitle } from "@/components/ui-kit";
 import { useApp } from "@/lib/use-app";
 import { useStore } from "@/lib/store";
-import { CITIES, type PrayerName } from "@/lib/prayer";
+import { cityLabel, cityOf, METHODS, METHOD_LABEL, type CalcMethod, type PrayerName } from "@/lib/prayer";
+import { LocationPicker } from "@/components/location-picker";
+import { TimesButton } from "@/components/prayer-table";
+import { useTimesCtx } from "@/lib/use-times";
 import { addDays, type Granularity, type Mode } from "@/lib/engine";
 import { loadDemo, rebuildPlan, signOutLocal } from "@/lib/actions";
 import { buildICS, downloadText } from "@/lib/ics";
@@ -33,6 +36,7 @@ export default function SettingsPage() {
   const sb = getSupabase();
   const cloud = useCloud();
   const [busy, setBusy] = useState(false);
+  const timesCtx = useTimesCtx();
   const premiumFlag = process.env.NEXT_PUBLIC_PREMIUM_ENABLED === "true";
 
   const upProfile = (p: Partial<typeof profile>, rebuild = false) => { set({ profile: { ...profile, ...p } }); if (rebuild) setDirty(true); };
@@ -126,11 +130,19 @@ export default function SettingsPage() {
 
       <SectionTitle>Prayer times</SectionTitle>
       <Panel className="space-y-4">
-        <Field label="City"><NativeSelect value={profile.cityId} onChange={(v) => upProfile({ cityId: v }, true)} options={CITIES.map((c) => ({ value: c.id, label: `${c.name}, ${c.country}` }))} /></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Method"><NativeSelect value={profile.method} onChange={(v) => upProfile({ method: v as typeof profile.method }, true)} options={["Karachi", "MuslimWorldLeague", "UmmAlQura", "Egyptian", "NorthAmerica", "Dubai"].map((m) => ({ value: m, label: m }))} /></Field>
-          <Field label="Asr"><NativeSelect value={profile.madhab} onChange={(v) => upProfile({ madhab: v as "Hanafi" | "Shafi" }, true)} options={[{ value: "Hanafi", label: "Hanafi (later)" }, { value: "Shafi", label: "Shafi / Jumhur" }]} /></Field>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-ink">Your city</p>
+            <p className="text-[15px] text-ink">{cityLabel(cityOf(profile))}</p>
+          </div>
+          <TimesButton ctx={timesCtx} />
         </div>
+        <LocationPicker value={cityOf(profile)} onChange={({ city, method, madhab }) => { upProfile({ cityId: city.id, city, method, madhab }, true); toast.success(`${city.name} selected. Method and Asr set for ${city.country}.`); }} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Method"><NativeSelect value={profile.method} onChange={(v) => upProfile({ method: v as CalcMethod }, true)} options={METHODS.map((m) => ({ value: m, label: METHOD_LABEL[m] }))} /></Field>
+          <Field label="Asr"><NativeSelect value={profile.madhab} onChange={(v) => upProfile({ madhab: v as "Hanafi" | "Shafi" }, true)} options={[{ value: "Hanafi", label: "Hanafi (later)" }, { value: "Shafi", label: "Shafi'i / standard" }]} /></Field>
+        </div>
+        <p className="text-xs text-ink-muted">See every prayer on the <Link href="/namaz" className="underline underline-offset-2">Namaz page</Link>.</p>
         <div>
           <p className="mb-1 text-sm font-medium text-ink">Match your local masjid (± minutes)</p>
           <div className="grid grid-cols-5 gap-1.5">

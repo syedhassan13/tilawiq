@@ -7,7 +7,7 @@ import { Star, STAR_POINTS } from "./ornaments";
 
 const ICON = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-function NavIcon({ name }: { name: "today" | "plan" | "progress" | "more" }) {
+function NavIcon({ name }: { name: "today" | "plan" | "namaz" | "progress" | "routine" | "more" }) {
   return (
     <svg aria-hidden="true" width="22" height="22" viewBox={name === "progress" ? "-50 -50 100 100" : "0 0 24 24"} {...ICON} strokeWidth={name === "progress" ? 6 : 1.6}>
       {name === "today" && <path d="M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z" />}
@@ -15,6 +15,18 @@ function NavIcon({ name }: { name: "today" | "plan" | "progress" | "more" }) {
         <>
           <rect x="4" y="5" width="16" height="15" rx="1" />
           <path d="M4 10h16M9 3v4M15 3v4" />
+        </>
+      )}
+      {name === "namaz" && (
+        <>
+          <path d="M5 20v-7a7 7 0 0 1 14 0v7" />
+          <path d="M3 20h18M12 3v3" />
+        </>
+      )}
+      {name === "routine" && (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 7v5l3 2" />
         </>
       )}
       {name === "progress" && <polygon points={STAR_POINTS} />}
@@ -33,8 +45,10 @@ const BookGlyph = () => (
 const side = [
   { href: "/today", key: "today", icon: "today" },
   { href: "/plan", key: "plan", icon: "plan" },
+  { href: "/namaz", key: "namaz", icon: "namaz" },
   null,
   { href: "/progress", key: "progress", icon: "progress" },
+  { href: "/routines", key: "routine", icon: "routine" },
   { href: "/settings", key: "more", icon: "more" },
 ] as const;
 
@@ -44,7 +58,7 @@ export function BottomNav() {
   if (path === "/reader" || path.startsWith("/reader/")) return null; // the reader has its own "Finish sitting" dock
   return (
     <nav className="mb-safe fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-gold bg-vellum" aria-label="Main">
-      <ul className="grid h-[78px] grid-cols-5 items-center">
+      <ul className="grid h-[78px] grid-cols-7 items-center">
         {side.map((it, i) => {
           if (!it) {
             return (
