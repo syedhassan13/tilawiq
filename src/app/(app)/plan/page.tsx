@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Eyebrow } from "@/components/ui-kit";
 import { Star } from "@/components/ornaments";
+import { useMotion } from "@/components/motion";
 import { getCtx, rebuildPlan } from "@/lib/actions";
 import { useApp } from "@/lib/use-app";
 import { pagesIn } from "@/lib/engine/quran";
@@ -33,6 +34,7 @@ export default function PlanPage() {
   const set = useStore((s) => s.set);
   const settings = useStore((s) => s.settings);
   const [sel, setSel] = useState<PlannedDay | null>(null);
+  const mo = useMotion();
   const { core, plan, done } = app;
 
   const suggestions = useMemo(() => {
@@ -50,7 +52,7 @@ export default function PlanPage() {
   const havePct = Math.min(100, (plan.capacityMin / scale) * 100);
 
   return (
-    <div className="rise flex flex-col gap-[18px] pb-4">
+    <div className="flex flex-col gap-[18px] pb-4">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-[27px] leading-[1.1] text-ink">Your 30-day plan</h1>
@@ -63,19 +65,19 @@ export default function PlanPage() {
       </header>
 
       {/* Will it fit? */}
-      <section className="rounded-lg border border-rule bg-vellum p-4">
+      <section {...mo("rise", 0.1, "rounded-lg border border-rule bg-vellum p-4")}>
         <div className="flex items-center gap-4">
           <div className="flex flex-1 flex-col gap-2.5">
             <Eyebrow>Will it fit?</Eyebrow>
             <div className="flex flex-col gap-1.5" dir="ltr">
               <div className="flex items-center gap-2">
                 <div className="w-[58px] shrink-0 text-xs text-ink-muted">Needs</div>
-                <div className="h-3 rounded-[1px] bg-gold" style={{ width: `${needsPct * 0.62}%` }} />
+                <div {...mo("grow", 0.5, "h-3 rounded-[1px] bg-gold", { width: `${needsPct * 0.62}%`, animationDuration: "1.1s" })} />
                 <div className="text-xs font-semibold">{fmtHours(plan.requiredMin)}</div>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-[58px] shrink-0 text-xs text-ink-muted">You have</div>
-                <div className="box-border h-3 rounded-[1px] border-[1.5px] border-lapis" style={{ width: `${havePct * 0.62}%` }} />
+                <div {...mo("grow", 0.35, "box-border h-3 rounded-[1px] border-[1.5px] border-lapis", { width: `${havePct * 0.62}%`, animationDuration: "1.1s" })} />
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-[58px] shrink-0" />
@@ -88,7 +90,7 @@ export default function PlanPage() {
               ))}
             </ul>
           </div>
-          <div className="relative size-[84px] shrink-0 -rotate-[8deg] text-vermillion" role="img" aria-label={`${statusWord}, ${Number.isFinite(plan.load) ? Math.round(plan.load * 100) : "over 100"}% of your time`}>
+          <div {...mo("stamp", 1.3, "relative size-[84px] shrink-0 text-vermillion", { transform: "rotate(-8deg)" })} role="img" aria-label={`${statusWord}, ${Number.isFinite(plan.load) ? Math.round(plan.load * 100) : "over 100"}% of your time`}>
             <svg aria-hidden="true" viewBox="0 0 78 78" preserveAspectRatio="xMidYMid meet" className="absolute inset-0">
               <circle cx="39" cy="39" r="36" fill="none" strokeWidth="2" style={{ stroke: "currentColor" }} />
               <circle cx="39" cy="39" r="30" fill="none" strokeWidth="0.8" strokeDasharray="2 2.5" style={{ stroke: "currentColor" }} />
@@ -119,7 +121,7 @@ export default function PlanPage() {
 
       {/* calendar */}
       <section className="flex flex-col gap-2.5">
-        <div className="flex items-baseline justify-between">
+        <div {...mo("fade", 0.3, "flex items-baseline justify-between")}>
           <h2 className="font-display text-[19px] text-ink">Khatm calendar</h2>
           <span className="text-xs text-ink-muted">One star per day</span>
         </div>
@@ -132,7 +134,24 @@ export default function PlanPage() {
             return (
               <li key={d.dayNo} className="flex justify-center">
                 <button type="button" onClick={() => setSel(d)} className="rounded-md" aria-label={`Day ${d.dayNo}: ${isToday ? "today" : d.isBuffer && s.status === "pending" ? "buffer" : s.status}`} aria-current={isToday ? "date" : undefined}>
-                  <Star size={56} fill={st.fill} stroke={st.stroke} strokeWidth={st.sw} dash={st.dash} halfFill={st.half}>
+                  <Star
+                    size={56}
+                    fill={st.fill}
+                    stroke={st.stroke}
+                    strokeWidth={st.sw}
+                    dash={st.dash}
+                    halfFill={st.half}
+                    pulse={isToday ? { stroke: "var(--lapis)", delay: 2.4 } : undefined}
+                    {...(() => {
+                      const delay = 0.4 + d.dayNo * 0.045;
+                      return {
+                        svgClass: mo.entering ? "tq-pop" : undefined,
+                        svgStyle: mo.entering ? ({ "--d": `${delay}s`, animationDuration: ".6s" } as React.CSSProperties) : undefined,
+                        childClass: mo.entering ? "tq-fade" : undefined,
+                        childStyle: mo.entering ? ({ "--d": `${delay}s`, animationDuration: ".5s" } as React.CSSProperties) : undefined,
+                      };
+                    })()}
+                  >
                     <span className="text-sm font-semibold leading-none" style={{ color: st.ink }}>{d.dayNo}</span>
                     {oddLast10 && <span className="mt-0.5 text-[8px] leading-none text-gold-text" style={isToday ? { color: "var(--gold-bright)" } : undefined}>☾</span>}
                   </Star>
@@ -141,7 +160,7 @@ export default function PlanPage() {
             );
           })}
         </ul>
-        <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] text-ink-muted">
+        <ul {...mo("fade", 1.8, "flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] text-ink-muted", { animationDuration: "1s" })}>
           <li className="flex items-center gap-1.5"><span className="size-2.5 rotate-45 bg-gold" />Done</li>
           <li className="flex items-center gap-1.5"><span className="box-border size-2.5 rotate-45 border-[1.5px] border-gold bg-gold-wash" />Partial</li>
           <li className="flex items-center gap-1.5"><span className="box-border size-2.5 rotate-45 border-[1.5px] border-vermillion" />Missed</li>
@@ -154,14 +173,14 @@ export default function PlanPage() {
       <section className="flex flex-col">
         <h2 className="mb-1 font-display text-[19px] text-ink">Day by day</h2>
         <ul className="ruled">
-          {plan.days.filter((d) => d.ayahCount > 0).map((d) => {
+          {plan.days.filter((d) => d.ayahCount > 0).map((d, ri) => {
             const s = stat(d);
             const isToday = d.dayNo === app.todayNo;
             const tag = isToday ? "Today" : d.overCapacity ? "Over" : STATUS_LABEL[s.status];
             const numInk = isToday ? "text-lapis" : s.status === "missed" ? "text-vermillion" : s.status === "pending" ? "text-ink-muted" : "text-ink";
             const tagInk = isToday ? "text-lapis" : s.status === "missed" || d.overCapacity ? "text-vermillion" : "text-ink-muted";
             return (
-              <li key={d.dayNo} className={isToday ? "-mx-2 bg-wash-row px-2" : ""}>
+              <li key={d.dayNo} {...(ri < 3 ? mo("rise", 1.9 + ri * 0.1, isToday ? "-mx-2 bg-wash-row px-2" : "", { animationDuration: ".7s" }) : { className: isToday ? "-mx-2 bg-wash-row px-2" : "" })}>
                 <button type="button" onClick={() => setSel(d)} className="flex min-h-[60px] w-full items-center gap-3 text-start">
                   <span className={`w-[34px] font-display text-xl font-semibold ${numInk}`}>{d.dayNo}</span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">

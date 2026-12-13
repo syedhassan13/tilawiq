@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { NativeSelect } from "@/components/form";
 import { MarkManualDialog } from "@/components/mark-manual-dialog";
 import { AyahMarker, Cartouche, DiamondRule } from "@/components/ornaments";
+import { useMotion } from "@/components/motion";
 import { useApp } from "@/lib/use-app";
 import { useT } from "@/lib/i18n";
 import { useTexts } from "@/lib/quran-client";
@@ -28,6 +29,7 @@ function ReaderInner() {
   const t = useT();
   const set = useStore((s) => s.set);
   const profile = useStore((s) => s.profile);
+  const mo = useMotion();
   const [showEn, setShowEn] = useState(profile.transLang === "en" && profile.showTranslation);
   const [showUr, setShowUr] = useState(profile.transLang === "ur" && profile.showTranslation);
   const [visible, setVisible] = useState(PAGE);
@@ -87,6 +89,9 @@ function ReaderInner() {
   const shown = Math.min(count, visible);
   const doneInRange = done.slice(from, to + 1).reduce((a, b) => a + b, 0);
 
+  let currentAyah = -1;
+  for (let a = from; a <= to; a++) if (done[a] !== 1) { currentAyah = a; break; }
+
   const sittingIdx = today ? today.sessions.findIndex((s) => s.from === from && s.to === to) : -1;
   const sitting = sittingIdx >= 0 ? today!.sessions[sittingIdx] : null;
   const title = sitting ? `Sitting ${sittingIdx + 1} · ${rangeLabel(meta, from, to)}` : rangeLabel(meta, from, to);
@@ -97,7 +102,7 @@ function ReaderInner() {
     .find((s) => s.from > to && done.slice(s.from, s.to + 1).some((x) => !x));
 
   return (
-    <div className="rise -mx-4 -mt-[22px] flex flex-col">
+    <div className="-mx-4 -mt-[22px] flex flex-col">
       <header className="sticky top-0 z-20 flex flex-col gap-3 bg-parchment px-4 pb-3 pt-[18px]">
         <div className="flex items-center gap-2">
           <Link href="/today" aria-label="Back to Today" className="-ms-2.5 flex size-11 items-center justify-center !text-ink">
@@ -129,14 +134,14 @@ function ReaderInner() {
             <span className="amiri text-2xl text-ink" aria-hidden="true">ع</span>
           </div>
         )}
-        <div aria-hidden="true" className="h-[3px] rounded-sm bg-track"><div className="h-[3px] rounded-sm bg-gold" style={{ width: `${Math.max(2, (doneInRange / count) * 100)}%` }} /></div>
+        <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-sm bg-track"><div {...mo("grow", 0.6, "w-full", { animationDuration: "1.2s" })}><div className="h-[3px] rounded-sm bg-gold" style={{ width: `${Math.max(2, (doneInRange / count) * 100)}%` }} /></div></div>
       </header>
 
       {!ar && <p className="flex items-center gap-2 px-4 py-8 text-sm text-ink-muted"><Loader2 className="size-4 animate-spin" /> Loading the Quran text…</p>}
 
       {ar && (
         <div className="px-3">
-          <div className="border border-gold bg-vellum p-[7px]">
+          <div {...mo("rise", 0.1, "border border-gold bg-vellum p-[7px]", { animationDuration: ".9s" })}>
             <div className="flex flex-col gap-3.5 border-2 border-lapis p-[18px] outline outline-1 -outline-offset-[6px] outline-gold">
               {Array.from({ length: shown }, (_, k) => from + k).map((a) => {
                 const loc = locate(meta, a);
@@ -150,22 +155,25 @@ function ReaderInner() {
                   text = w.slice(meta.bismillahWords).join(" ");
                 }
                 const isDone = done[a] === 1;
+                const idx = a - from;
+                const lead = mo.entering && idx === 0; // only the first two ayahs animate on load
+                const markAnim = [lead && "tq-pop .8s var(--ease-out-soft) 1.6s both", a === currentAyah && `tq-breathe 3.5s ease-in-out ${lead ? "2.6s" : "0s"} infinite`].filter(Boolean).join(", ");
                 return (
-                  <article key={a} className="flex flex-col gap-3.5" aria-label={`${surah.tname} ${loc.ayah}`}>
-                    {a > from && !first && <DiamondRule />}
+                  <article key={a} {...(idx === 1 ? mo("rise", 2.1, "flex flex-col gap-3.5", { animationDuration: "1s" }) : { className: "flex flex-col gap-3.5" })} aria-label={`${surah.tname} ${loc.ayah}`}>
+                    {a > from && !first && <DiamondRule animate={idx === 1} />}
                     {first && (
                       <div className="flex flex-col items-center gap-2 text-center">
-                        <Cartouche>سُورَةُ {surah.name}</Cartouche>
+                        <Cartouche animate={mo.entering && idx === 0}>سُورَةُ {surah.name}</Cartouche>
                         <p className="text-xs text-ink-muted">{surah.i}. {surah.tname} — {surah.ename} · {surah.type} · {surah.ayas} ayahs</p>
                         {bism && <p className="arabic text-center text-ink" lang="ar" style={{ fontSize: profile.arabicSize - 2 }}>{bism}</p>}
                       </div>
                     )}
-                    <p className="arabic text-justify text-ink" lang="ar" dir="rtl" style={{ fontSize: profile.arabicSize }}>
-                      {text} <AyahMarker n={loc.ayah} />
+                    <p {...(idx === 0 ? mo("fade", 1, "arabic text-justify text-ink", { fontSize: profile.arabicSize, animationDuration: "1.4s" }) : { className: "arabic text-justify text-ink", style: { fontSize: profile.arabicSize } })} lang="ar" dir="rtl">
+                      {text} <AyahMarker n={loc.ayah} className={a === currentAyah ? "tq-loop" : undefined} style={markAnim ? { animation: markAnim } : undefined} />
                     </p>
-                    {showEn && texts["en.sahih"] && <p className="text-[15px] leading-relaxed text-ink-soft">{texts["en.sahih"][a]}</p>}
-                    {showUr && texts["ur.jalandhry"] && <p className="urdu text-[15px] leading-[2.3] text-ink-soft" lang="ur">{texts["ur.jalandhry"][a]}</p>}
-                    <div className="flex items-center gap-1.5">
+                    {showEn && texts["en.sahih"] && <p {...(idx === 0 ? mo("fade", 1.5, "text-[15px] leading-relaxed text-ink-soft", { animationDuration: "1.2s" }) : { className: "text-[15px] leading-relaxed text-ink-soft" })}>{texts["en.sahih"][a]}</p>}
+                    {showUr && texts["ur.jalandhry"] && <p {...(idx === 0 ? mo("fade", 1.5, "urdu text-[15px] leading-[2.3] text-ink-soft", { animationDuration: "1.2s" }) : { className: "urdu text-[15px] leading-[2.3] text-ink-soft" })} lang="ur">{texts["ur.jalandhry"][a]}</p>}
+                    <div {...(idx === 0 ? mo("fade", 1.8, "flex items-center gap-1.5", { animationDuration: "1s" }) : { className: "flex items-center gap-1.5" })}>
                       <div className="me-auto text-xs font-semibold text-gold-text">{loc.surah} : {loc.ayah}{isDone ? " · read ✓" : ""}</div>
                       <button type="button" onClick={() => setTafsirAyah(a)} className="h-9 px-2.5 text-[13px] font-medium text-ink">Tafsir</button>
                       <button type="button" onClick={() => mark(a)} className="flex h-9 items-center gap-1.5 rounded-md border border-lapis px-3 text-[13px] font-semibold text-lapis">
@@ -175,7 +183,7 @@ function ReaderInner() {
                   </article>
                 );
               })}
-              {shown < count && <div ref={sentinel} className="flex justify-center py-2 text-ink-muted"><ChevronDown className="size-5 animate-bounce" /></div>}
+              {shown < count && <div ref={sentinel} className="flex justify-center py-2 text-ink-muted"><ChevronDown className="size-5" /></div>}
             </div>
           </div>
           <p className="px-2 pb-4 pt-3 text-center text-[11px] leading-relaxed text-ink-muted">
@@ -185,7 +193,7 @@ function ReaderInner() {
       )}
 
       {/* "Finish sitting" dock replaces the tab bar on this screen */}
-      <div className="mb-safe fixed bottom-0 left-1/2 z-40 flex w-full max-w-[480px] -translate-x-1/2 items-center gap-3 bg-lapis px-4 pb-5 pt-3">
+      <div {...mo("dock", 0.4, "mb-safe fixed bottom-0 left-1/2 z-40 flex w-full max-w-[480px] -translate-x-1/2 items-center gap-3 bg-lapis px-4 pb-5 pt-3")}>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {nextUp ? (
             <>

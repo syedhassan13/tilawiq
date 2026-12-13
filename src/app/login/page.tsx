@@ -120,7 +120,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className=" flex min-h-dvh flex-col items-center px-5 pb-10 pt-8">
-      <div className="rise w-full max-w-md space-y-6">
+      <div className="tq-stagger w-full max-w-md space-y-6">
         <Link href="/" className="flex justify-center" aria-label="Tilawiq home">
           <Wordmark size={30} />
         </Link>

@@ -8,7 +8,7 @@ import { BusyDialog } from "@/components/busy-dialog";
 import { MarkManualDialog } from "@/components/mark-manual-dialog";
 import { DayStrip } from "@/components/day-strip";
 import { Diamond, Moon, Star } from "@/components/ornaments";
-import { Panel, Eyebrow, SectionTitle } from "@/components/ui-kit";
+import { Eyebrow } from "@/components/ui-kit";
 import { advanceDay, getAchievements, undoLog } from "@/lib/actions";
 import { useApp } from "@/lib/use-app";
 import { useT } from "@/lib/i18n";
@@ -17,6 +17,7 @@ import { dayStatus, prayersFn } from "@/lib/planning";
 import { fmtClock, fmtDur, paraRukuLabel, rangeLabel } from "@/lib/describe";
 import { fmtHours } from "@/lib/engine";
 import { useStore } from "@/lib/store";
+import { useMotion } from "@/components/motion";
 import { SaveAccountBanner } from "@/components/save-account-banner";
 
 /** Hijri year of the Ramadan being planned, from the user's Day 1 (falls back to nothing if Intl lacks the calendar). */
@@ -37,6 +38,7 @@ export default function TodayPage() {
   const [manual, setManual] = useState(false);
   const logs = useStore((s) => s.logs);
   const prefs = useStore((s) => s.settings.prefs);
+  const mo = useMotion();
 
   const { core, plan, done, today, todayNo } = app;
   const prayers = useMemo(() => prayersFn(app.profile)(app.todayISO), [app.profile, app.todayISO]);
@@ -55,8 +57,8 @@ export default function TodayPage() {
   const moonDay = Math.max(1, Math.min(30, todayNo));
 
   return (
-    <div className="rise flex flex-col gap-4 pb-4">
-      <header className="flex items-start justify-between gap-3">
+    <div className="flex flex-col gap-4 pb-4">
+      <header {...mo("fade", 0, "flex items-start justify-between gap-3")}>
         <div className="flex flex-col gap-1">
           {!countdown && year && <Eyebrow tone="vermillion">{app.dayIdx} Ramadan {year}</Eyebrow>}
           <p className="text-base text-ink">{t("welcome")}{name ? <>, <span className="font-semibold">{name}</span></> : ""}</p>
@@ -64,7 +66,7 @@ export default function TodayPage() {
         <div className="flex flex-col items-end gap-1.5">
           {app.streak.streak > 0 && (
             <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gold px-2.5 text-[13px] font-semibold text-ink">
-              <Star size={14} fill="var(--gold)" stroke="var(--gold)" strokeWidth={0} /> {app.streak.streak} {t("days")}
+              <Star size={14} fill="var(--gold)" stroke="var(--gold)" strokeWidth={0} className="tq-loop" style={{ animation: "tq-spin 16s linear infinite" }} /> {app.streak.streak} {t("days")}
             </span>
           )}
           {app.isDemo && <span className="text-[11px] text-ink-muted">demo account</span>}
@@ -74,13 +76,13 @@ export default function TodayPage() {
       <SaveAccountBanner />
 
       {/* hero */}
-      <section className="relative rounded-lg bg-lapis px-[18px] pb-[18px] pt-5 text-on-lapis" aria-label={t("today_target")}>
+      <section {...mo("rise", 0.1, "relative rounded-lg bg-lapis px-[18px] pb-[18px] pt-5 text-on-lapis", { animationDuration: ".9s" })} aria-label={t("today_target")}>
         <div aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-sm border border-gold-line" />
         {today && st && today.ayahCount > 0 ? (
           <>
             <div className="relative flex items-center gap-4">
-              <Moon day={moonDay} label={`Moon on night ${moonDay} of Ramadan`} />
-              <div className="flex min-w-0 flex-col gap-0.5">
+              <Moon day={moonDay} label={`Moon on night ${moonDay} of Ramadan`} wax={mo.entering} spin />
+              <div {...mo("rise", 0.45, "flex min-w-0 flex-col gap-0.5")}>
                 <div className="font-display text-[32px] font-semibold leading-[1.05]">
                   {t("day")} {app.dayIdx} <span className="text-xl font-normal text-on-lapis-muted">{t("of30")}</span>
                 </div>
@@ -93,14 +95,14 @@ export default function TodayPage() {
               <div className="flex-1 text-xs text-on-lapis-muted">Today&apos;s sittings · {sessionsDone} of {sessionCount} done</div>
               <div className="flex gap-1.5" aria-hidden="true">
                 {today.sessions.map((x, i) => (
-                  <Diamond key={i} filled={x.from >= 0 && done.slice(x.from, x.to + 1).every((v) => v)} />
+                  <Diamond key={i} {...mo("pop", 0.9 + i * 0.12, undefined, { animationDuration: ".6s" })} filled={x.from >= 0 && done.slice(x.from, x.to + 1).every((v) => v)} />
                 ))}
               </div>
             </div>
           </>
         ) : (
           <div className="relative flex items-center gap-4">
-            <Moon day={moonDay} label={`Moon on night ${moonDay} of Ramadan`} />
+            <Moon day={moonDay} label={`Moon on night ${moonDay} of Ramadan`} wax={mo.entering} spin />
             <div className="min-w-0">
               <p className="font-display text-2xl leading-tight">{countdown ? "Your plan is ready" : "Nothing scheduled today"}</p>
               <p className="mt-1 text-[13px] text-on-lapis-muted">{countdown ? "Your first reading is on Day 1. Tap the plan to preview it." : "This is a buffer day — a little slack so life can happen."}</p>
@@ -110,8 +112,8 @@ export default function TodayPage() {
       </section>
 
       {behindMsg && (
-        <div className="flex items-start gap-3 border-y border-vermillion bg-vellum py-3.5 ps-3 pe-3.5">
-          <div aria-hidden="true" className="amiri text-[26px] leading-none text-vermillion">۞</div>
+        <div {...mo("rise", 0.3, "flex items-start gap-3 border-y border-vermillion bg-vellum py-3.5 ps-3 pe-3.5")}>
+          <div aria-hidden="true" className="amiri tq-loop text-[26px] leading-none text-vermillion" style={{ animation: "tq-spin 40s linear infinite" }}>۞</div>
           <div className="flex flex-1 flex-col gap-1.5">
             <p className="text-[15px] font-semibold text-ink">{t("behind")} by ~{Math.max(1, Math.round(app.behindPages))} pages</p>
             <p className="text-[13px] leading-snug text-ink-muted">No worries — see 3 gentle ways to catch up. You can still finish by day 30.</p>
@@ -123,12 +125,13 @@ export default function TodayPage() {
       )}
 
       {/* your day */}
-      <section className="flex flex-col gap-2.5" aria-label="Your day">
+      <section {...mo("rise", 0.45, "flex flex-col gap-2.5")} aria-label="Your day">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-[19px] text-ink">Your day</h2>
           <span className="text-xs text-ink-muted">Sehri to Taraweeh</span>
         </div>
         <DayStrip
+          mo={mo}
           {...prayers}
           sehriLead={prefs.sehriLead}
           taraweeh={prefs.taraweeh ? { start: prayers.isha + prefs.taraweehOffset, end: prayers.isha + prefs.taraweehOffset + prefs.taraweehDuration } : null}
@@ -138,7 +141,7 @@ export default function TodayPage() {
       </section>
 
       {nextSession && today && (
-        <section className="flex flex-col gap-3 rounded-lg border border-rule bg-vellum p-4">
+        <section {...mo("rise", 0.6, "flex flex-col gap-3 rounded-lg border border-rule bg-vellum p-4")}>
           <div className="flex items-center justify-between gap-2">
             <Eyebrow>{t("next_session")}</Eyebrow>
             <div dir="ltr" className="text-[13px] font-medium text-ink">{fmtClock(nextSession.start)} – {fmtClock(nextSession.end)}</div>
@@ -170,8 +173,8 @@ export default function TodayPage() {
               const d = done.slice(s.from, s.to + 1).reduce((a, b) => a + b, 0);
               const complete = d >= total;
               return (
-                <li key={i} className="flex min-h-[60px] items-center gap-3">
-                  <Star size={30} fill={complete ? "var(--gold)" : "none"} stroke="var(--gold)" label={complete ? `Sitting ${i + 1}, done` : undefined}>
+                <li key={i} {...mo("rise", 0.8 + i * 0.1, "flex min-h-[60px] items-center gap-3", { animationDuration: ".7s" })}>
+                  <Star {...mo("pop", 0.8 + i * 0.1, undefined, { animationDuration: ".7s" })} size={30} fill={complete ? "var(--gold)" : "none"} stroke="var(--gold)" label={complete ? `Sitting ${i + 1}, done` : undefined}>
                     <span className="text-xs font-semibold text-ink">{i + 1}</span>
                   </Star>
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -190,7 +193,7 @@ export default function TodayPage() {
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div {...mo("rise", 1.2, "grid grid-cols-2 gap-2")}>
         <button type="button" onClick={() => setBusy(true)} className="flex flex-col gap-1 rounded-lg border border-rule p-3.5 text-start">
           <Eyebrow className="!text-[11px] tracking-[1.6px]">Life happens</Eyebrow>
           <span className="text-[15px] font-semibold text-ink">{t("busy_day")}</span>
