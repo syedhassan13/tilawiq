@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { Wordmark } from "@/components/logo";
+
+const ROWS: [string, string, string][] = [
+  ["Quran text (Uthmani)", "Tanzil Project — tanzil.net", "Verbatim, unaltered. Copying permitted with attribution and a link to tanzil.net; the original notice ships in the data files."],
+  ["Structure metadata (juz, ruku, page, sajda)", "Tanzil quran-data.xml", "CC-BY. Used to cut daily targets at natural stopping points."],
+  ["English translation", "Saheeh International (via Tanzil)", "Translators' copyright. Tanzil: non-commercial use only — swap to Quran Foundation-licensed editions before commercial launch."],
+  ["Urdu translation", "Fateh Muhammad Jalandhry (via Tanzil)", "Same terms as above."],
+  ["Tafsir (lazy-loaded)", "Al-Mukhtasar (Tafsir Center for Quranic Studies), Tazkirul Quran (Wahiduddin Khan), Ibn Kathir, Al-Jalalayn, As-Saadi (Urdu), Bayan ul Quran (Dr. Israr Ahmad)", "Served through github.com/spa5k/tafsir_api (sources: QUL, quran.com, altafsir.com). Each edition keeps its publisher's licence."],
+  ["Prayer times", "adhan-js (Batoul Apps)", "Computed on your device. Karachi method, Hanafi Asr by default. Cross-checked against the Aladhan API."],
+  ["Fonts", "Amiri Quran, Noto Nastaliq Urdu, Cormorant Garamond, Geist", "SIL OFL / Apache — via Google Fonts."],
+  ["AI", "Google Gemini Flash-Lite, Groq (free tiers), optional paid model", "AI only turns your words into routine times and rewords catch-up options. It never generates Quran text, translation or tafsir, and never does the scheduling maths."],
+];
+
+export default function Credits() {
+  return (
+    <div className="arch-bg min-h-dvh px-4 py-6">
+      <div className="mx-auto max-w-xl space-y-4">
+        <Link href="/"><Wordmark size={20} /></Link>
+        <h1 className="font-display text-3xl text-cream">Credits &amp; sources</h1>
+        <p className="text-sm text-muted-foreground">Every text you read in Tilawiq comes from a verified source named below. We never alter the Arabic text.</p>
+        <ul className="space-y-3">
+          {ROWS.map(([what, who, note]) => (
+            <li key={what} className="rounded-2xl border border-border bg-card/80 p-4">
+              <p className="text-xs uppercase tracking-wide text-gold">{what}</p>
+              <p className="mt-0.5 font-medium text-cream">{who}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{note}</p>
+            </li>
+          ))}
+        </ul>
+        <Link href="/today" className="inline-block text-sm text-gold underline underline-offset-2">← Back to the app</Link>
+      </div>
+    </div>
+  );
+}

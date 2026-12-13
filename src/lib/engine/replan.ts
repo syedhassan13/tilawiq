@@ -101,10 +101,13 @@ export function replan(input: ReplanInput): ReplanResult {
 
   // 1. Spread over the remaining planning days, respecting +25 % / day when it fits.
   const spread = plan(base, { hiLimit: hi });
+  const reflow = behindMin <= 0.5;
   add(
     "spread",
-    "Spread it out",
-    `Read about ${Math.round(extraMinPerDay(spread))} extra minutes (≈ ${Math.max(1, Math.round((behindPages / Math.max(nDays(spread), 1)) * 10) / 10)} pages) a day for the next ${nDays(spread)} days and finish on day ${spread.finishDay}.`,
+    reflow ? "Re-flow my plan" : "Spread it out",
+    reflow
+      ? `Move the remaining reading around your new schedule and still finish on day ${spread.finishDay}.`
+      : `Read about ${Math.round(extraMinPerDay(spread))} extra minutes (≈ ${Math.max(1, Math.round((behindPages / Math.max(nDays(spread), 1)) * 10) / 10)} pages) a day for the next ${nDays(spread)} days and finish on day ${spread.finishDay}.`,
     spread,
     { extraMinPerDay: Math.round(extraMinPerDay(spread)), days: nDays(spread), finishDay: spread.finishDay },
   );
