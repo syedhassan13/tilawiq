@@ -13,7 +13,6 @@ const keyToIdx = (k: string) => {
   const [s, a] = k.split(":").map(Number);
   return ayahIndex(getCore().meta, s, a);
 };
-const uuidOrNull = (id: string | undefined) => (id && /^[0-9a-f-]{36}$/i.test(id) ? id : null);
 
 async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<T> {
   const { data, error } = await p;
@@ -67,11 +66,14 @@ export async function pushToCloud(sb: SupabaseClient): Promise<void> {
     await must(sb.from("plan_days").insert(days));
   }
 
-  // progress logs
-  await must(sb.from("progress_logs").delete().eq("user_id", uid));
+  // progress logs: upsert by client_id, then drop rows that were undone locally (no destructive wipe of the table)
+  const have = new Set((await must(sb.from("progress_logs").select("client_id").eq("user_id", uid)) as { client_id: string }[]).map((r) => r.client_id));
   if (s.logs.length) {
-    await must(sb.from("progress_logs").insert(s.logs.map((l) => ({ user_id: uid, client_id: l.id, logged_at: l.at || new Date().toISOString(), from_ayah: ayahKey(meta, l.from), to_ayah: ayahKey(meta, l.to), minutes: l.minutes ? Math.round(l.minutes) : null, source: l.source }))));
+    await must(sb.from("progress_logs").upsert(s.logs.map((l) => ({ user_id: uid, client_id: l.id, logged_at: l.at || new Date().toISOString(), from_ayah: ayahKey(meta, l.from), to_ayah: ayahKey(meta, l.to), minutes: l.minutes ? Math.round(l.minutes) : null, source: l.source })), { onConflict: "user_id,client_id" }));
   }
+  const keep = new Set(s.logs.map((l) => l.id));
+  const stale = [...have].filter((id) => !keep.has(id));
+  for (let i = 0; i < stale.length; i += 50) await must(sb.from("progress_logs").delete().eq("user_id", uid).in("client_id", stale.slice(i, i + 50)));
   const codes = Object.entries(s.earned);
   if (codes.length) await must(sb.from("achievements").upsert(codes.map(([code, d]) => ({ user_id: uid, code, earned_at: new Date(d).toISOString() })), { onConflict: "user_id,code" }));
 }
@@ -81,7 +83,6 @@ export async function pullFromCloud(sb: SupabaseClient): Promise<boolean> {
   const { data: auth } = await sb.auth.getUser();
   const uid = auth.user?.id;
   if (!uid) throw new Error("Not signed in");
-  const meta = getCore().meta;
   const prof = (await must(sb.from("profiles").select("settings,display_name").eq("id", uid).maybeSingle())) as { settings?: Record<string, unknown>; display_name?: string } | null;
   const cfg = (prof?.settings ?? {}) as Record<string, unknown>;
   const plans = (await must(sb.from("ramadan_plans").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(1))) as { id: string; version: number; load: number | null; status: string; goal_mode: string }[];
@@ -116,9 +117,16 @@ export async function pullFromCloud(sb: SupabaseClient): Promise<boolean> {
     onboarded: true,
     isDemo: !!cfg.isDemo,
   });
-  void meta;
-  void uuidOrNull;
   return true;
 }
 
 export { getSupabase };
+
+/** True when the signed-in account already has a saved plan. */
+export async function cloudHasData(sb: SupabaseClient): Promise<boolean> {
+  const { data: auth } = await sb.auth.getUser();
+  if (!auth.user) return false;
+  const { count, error } = await sb.from("ramadan_plans").select("id", { count: "exact", head: true }).eq("user_id", auth.user.id);
+  if (error) throw new Error(error.message);
+  return (count ?? 0) > 0;
+}
