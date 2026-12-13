@@ -83,9 +83,8 @@ describe("without a Groq key", () => {
 
 describe("cleaning an API key", () => {
   it("drops an invisible byte-order mark, quotes and spaces", () => {
-    expect(cleanKey("﻿gsk_abc123")).toBe("gsk_abc123");
-    expect(cleanKey(" \"gsk_abc123\"
-")).toBe("gsk_abc123");
+    expect(cleanKey(String.fromCharCode(65279) + "gsk_abc123")).toBe("gsk_abc123");
+    expect(cleanKey(" \"gsk_abc123\" " + String.fromCharCode(13, 10))).toBe("gsk_abc123");
     expect(cleanKey(undefined)).toBe("");
   });
 });
