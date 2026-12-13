@@ -28,7 +28,6 @@ export default function ProgressPage() {
   const frac = app.doneCount / meta.total;
   const juzDone = juz.filter((x) => x >= 0.999).length;
   const best = longestStreak(new Set(app.logs.map((l) => l.date)), app.settings.startDate, app.todayISO);
-  const plannedToDate = plan.days.filter((d) => d.dayNo < app.dayIdx).reduce((s, d) => s + d.ayahCount, 0);
   const donePages = pagesDone(meta, done);
   const plannedPages = plan.days.filter((d) => d.dayNo < app.dayIdx && d.ayahCount > 0).reduce((s, d) => s + pagesIn(meta, d.from, d.to), 0);
   const aheadPages = donePages - plannedPages;
