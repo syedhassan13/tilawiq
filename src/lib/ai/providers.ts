@@ -1,33 +1,31 @@
-import { google } from "@ai-sdk/google";
 import { groq } from "@ai-sdk/groq";
 import type { LanguageModel } from "ai";
 
 export interface Provider {
-  name: "premium" | "gemini" | "groq";
+  name: "premium" | "groq";
   model: LanguageModel;
   label: string;
 }
 
 export const premiumEnabled = () => process.env.PREMIUM_ENABLED === "true" || process.env.NEXT_PUBLIC_PREMIUM_ENABLED === "true";
 
+/** Groq models to try, best first. GROQ_MODEL (if set) goes first; the rest are fallbacks if a model is retired or rate-limited. */
+export const GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"];
+
 /**
- * Provider chain, in order of preference:
- *   premium (paid model via the AI Gateway, only when the flag is on and the user is premium)
- *   -> Gemini Flash-Lite (free tier) -> Groq (free tier, gpt-oss-20b).
- * Providers without a key are skipped. Model ids are env-configurable because free-tier model lists change often.
+ * Provider chain, in order of preference. Groq is used for everyone (free included).
+ *   premium (a paid model via the AI Gateway, only when the flag is on and the user is premium)
+ *   -> Groq models, best first -> (the caller falls back to the built-in rules)
+ * Providers without a key are skipped. Model ids come from env so they can change without a deploy of new code.
  */
 export function providerChain(tier: "free" | "premium" = "free"): Provider[] {
   const chain: Provider[] = [];
   if (tier === "premium" && premiumEnabled() && process.env.PREMIUM_AI_MODEL) {
     chain.push({ name: "premium", model: process.env.PREMIUM_AI_MODEL, label: process.env.PREMIUM_AI_MODEL });
   }
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    const id = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    chain.push({ name: "gemini", model: google(id), label: id });
-  }
   if (process.env.GROQ_API_KEY) {
-    const id = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
-    chain.push({ name: "groq", model: groq(id), label: id });
+    const ids = [...new Set([process.env.GROQ_MODEL, ...GROQ_MODELS].filter((x): x is string => !!x))];
+    for (const id of ids) chain.push({ name: "groq", model: groq(id), label: id });
   }
   return chain;
 }

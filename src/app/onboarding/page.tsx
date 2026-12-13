@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Wordmark } from "@/components/logo";
 import { Star } from "@/components/ornaments";
 import { Chip, Field, NativeSelect, TextInput } from "@/components/form";
-import { AiRoutineImport } from "@/components/ai-routine-import";
+import { AiRoutineImport, toReadingPrefs } from "@/components/ai-routine-import";
 import { RoutineEditor, Timeline } from "@/components/routine-editor";
 import { LoadMeter, Panel, Tag } from "@/components/ui-kit";
 import { DEFAULT_PREFS, SPEED_PRESETS, feasibilitySuggestions, speedFromPageSeconds, type Granularity, type Mode, type Routine } from "@/lib/engine";
@@ -217,7 +217,18 @@ export default function Onboarding() {
             <p className="text-sm text-ink-muted">Add every routine you live by. Tilawiq picks the right one for each weekday.</p>
             <Panel>
               <p className="mb-2 font-display text-lg text-ink">Describe it in your own words</p>
-              <AiRoutineImport onAdd={(r) => setRoutines((x) => [...x, ...r])} />
+              <AiRoutineImport
+                ctx={times}
+                onAdd={(r, prefs) => {
+                  setRoutines((x) => [...x, ...r]);
+                  if (prefs?.taraweeh) {
+                    setTaraweeh(true);
+                    if (prefs.taraweehRakat) setTaraweehDur(prefs.taraweehRakat <= 8 ? 45 : 75);
+                  }
+                  const rp = toReadingPrefs(prefs);
+                  if (rp.length) setReadingPrefs((x) => [...x, ...rp].slice(0, 6));
+                }}
+              />
             </Panel>
             <div className="flex flex-wrap gap-1.5">
               {ROUTINE_TEMPLATES.map((t) => (

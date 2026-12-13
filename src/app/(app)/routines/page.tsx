@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Download, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { AiRoutineImport } from "@/components/ai-routine-import";
+import { AiRoutineImport, toReadingPrefs } from "@/components/ai-routine-import";
 import { RoutineEditor, Timeline } from "@/components/routine-editor";
 import { Chip } from "@/components/form";
 import { Panel, Tag, SectionTitle } from "@/components/ui-kit";
@@ -119,7 +119,17 @@ export default function RoutinesPage() {
       </div>
       <Panel>
         <p className="mb-2 font-display text-lg text-ink">…or describe it</p>
-        <AiRoutineImport onAdd={(r) => update([...routines, ...r])} />
+        <AiRoutineImport
+          ctx={times}
+          onAdd={(r, prefs) => {
+            update([...routines, ...r]);
+            const rp = toReadingPrefs(prefs);
+            if (rp.length || prefs?.taraweeh) {
+              set({ settings: { ...settings, prefs: { ...settings.prefs, readingPrefs: [...(settings.prefs.readingPrefs ?? []), ...rp].slice(0, 6), taraweeh: prefs?.taraweeh ?? settings.prefs.taraweeh } } });
+              setDirty(true);
+            }
+          }}
+        />
       </Panel>
       <SectionTitle action={<TimesButton ctx={times} />}>Best time for you to read</SectionTitle>
       <Panel>
