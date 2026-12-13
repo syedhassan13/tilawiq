@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tilawiq — Your Quran, Your Routine, Your Journey.
 
-## Getting Started
+An AI-assisted Ramadan Quran-completion planner. Tilawiq fits a full khatm into your *real* routine
+(Sehri, sleep, work/class, five prayers, Taraweeh), tells you exactly what to read and when, and **re-plans
+automatically** when you miss a target or the day is disrupted — while still finishing by day 30.
 
-First, run the development server:
+- **Installable PWA**, mobile first, works offline (Quran text, Saheeh International + Jalandhry translations are bundled).
+- **Deterministic scheduler** in pure TypeScript (`src/lib/engine`, unit-tested). The LLM never does scheduling maths.
+- **Local-first:** all data is on the device; Supabase sign-in / sync is optional.
+- English, اردو (Nastaliq, RTL) and Roman-Urdu input.
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # every key is optional, see below
+npm run dev                    # http://localhost:3000
+npm test                       # 51 unit tests (engine, prayer times, glue, AI)
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Tap **Try the demo** on the welcome screen: a Day-12 student who is slightly behind. No sign-up is needed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Everything works with **no keys at all** (rule-based routine parser, local storage, in-app + `.ics` reminders).
 
-## Learn More
+| Variable | Purpose |
+|---|---|
+| `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_MODEL` | Primary free LLM (default `gemini-3.5-flash-lite`) for routine text → JSON and explaining catch-up options |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Fallback LLM (default `openai/gpt-oss-20b`) |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional sign-in + cloud sync |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Server only.** Push cron route + `npm run seed:demo` |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push (`npx web-push generate-vapid-keys`) |
+| `CRON_SECRET` | Bearer secret for `/api/push/cron` |
+| `PREMIUM_ENABLED`, `NEXT_PUBLIC_PREMIUM_ENABLED`, `PREMIUM_AI_MODEL`, `AI_GATEWAY_API_KEY` | Premium-tier feature flag (paid model via the AI Gateway). No billing is wired up |
 
-To learn more about Next.js, take a look at the following resources:
+Never commit `.env.local`. Only `NEXT_PUBLIC_*` values reach the browser.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Supabase (optional)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Create a project, run `supabase/migrations/0001_init.sql` in the SQL editor (schema + RLS).
+2. Put the URL, anon key and service-role key in `.env.local`.
+3. `npm run seed:demo` creates `demo@tilawiq.app` (the password is printed by the script). Signing in with it loads the demo plan.
+4. For server-sent reminders, schedule `GET /api/push/cron` every minute (pg_cron snippet is at the bottom of the migration;
+   Vercel Hobby cron is daily-only) with `Authorization: Bearer $CRON_SECRET`.
 
-## Deploy on Vercel
+### Deploy to Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npx vercel login
+npx vercel            # preview
+npx vercel --prod
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set the env vars above in the project settings (all optional). Set `VAPID_SUBJECT` to your deployed URL.
+
+## 2-minute demo script
+
+1. **Welcome (10 s)** — "Your Quran, Your Routine, Your Journey." Tap **Try the demo**.
+2. **Today (20 s)** — Ayesha is on Day 12, a few pages behind. Show today's target, next session time
+   (sits in the gap after Fajr, around her classes) and the streak with a grace day.
+3. **Catch up (30 s)** — Tap **Catch up**. Three options (spread over the remaining days, use the buffer days, weekend sprint /
+   lighter mode), each with exact extra minutes per day and the day she finishes. AI explains them in plain words; the numbers come from the engine.
+4. **Mark in my Mushaf (15 s)** — "I read in my Mushaf" → Para + Ruku → mark. Plan re-flows.
+5. **Reader (20 s)** — Open Reader: Uthmani text, English/Urdu translation, tafsir panel; switch to Urdu.
+6. **Routine from text (15 s)** — Routines → "Describe your day": *"mai university jata hun 9 se 3, raat 12 baje se subah 5 baje tak sota hun"* → structured routine.
+7. **Plan & Progress (10 s)** — 30-day Khatm calendar, feasibility meter, paras completed, badges. Settings → Export `.ics` / enable reminders.
+
+Use **Demo: skip to the next day** on Today to show a missed day triggering the re-plan.
+
+## How it works
+
+- `src/lib/engine/` — time windows from the routine + prayer times (`adhan`, Karachi / Hanafi default), per-ayah minute weights
+  (recitation / +tarjuma / +tafseer), water-filling allocation over the 30 days, snapping to ruku/page ends, session packing, and the re-planner. See `DECISIONS.md`.
+- `src/lib/ai/` — Gemini Flash-Lite → Groq → rule-based fallback. Output is validated with Zod; only schedule text is sent, never names or emails.
+- `public/quran/*.json` — generated from verbatim Tanzil files in `data-src/` by `npm run data` (counts are validated: 6236 / 114 / 30 / 556 / 604).
+
+`DECISIONS.md` lists every place where the build plan was verified or found out of date (QF API migration, Groq limits, AI SDK 7, …).
+
+## Production notes
+
+- **Quran Foundation API:** `api.quran.com` is deprecated (1 Dec 2026). A production build should proxy
+  `apis.quran.foundation/content/api/v4` with OAuth2 client credentials on the server. Not needed here because the text is bundled.
+- **Translation licence:** Tanzil translations are *non-commercial only*. Swap to licensed editions before charging for Premium.
+- Tafsir is fetched from the `spa5k/tafsir_api` dataset (pinned commit) via `/api/tafsir`, cached at the edge.
+- iOS push needs the app added to the Home Screen; the `.ics` export works everywhere.
+
+## What is not done
+
+Madani-mushaf page-image layout, audio recitation, Google Calendar sync, chat re-planning (premium flag + stub only),
+real billing. See `DECISIONS.md` §2.10.
+
+## Credits
+
+Quran text and translations: Tanzil Project (tanzil.net). Tafsir: Al-Mukhtasar and others via spa5k/tafsir_api. Full list on the in-app `/credits` page.

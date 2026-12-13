@@ -45,3 +45,13 @@ describe("privacy scrub", () => {
     expect(s).toMatch(/9 to 5/);
   });
 });
+
+describe("heuristic parser: Roman Urdu with baje / day-part words", () => {
+  it("parses 'raat 12 baje se subah 5 baje tak sota hun'", async () => {
+    const { heuristicParse } = await import("../src/lib/ai/heuristic");
+    const r = heuristicParse("mai university jata hun 9 se 3, raat 12 baje se subah 5 baje tak sota hun");
+    const blocks = r.routines.flatMap((x) => x.blocks);
+    expect(blocks.find((b) => b.type === "uni")).toMatchObject({ start: "09:00", end: "15:00" });
+    expect(blocks.find((b) => b.type === "sleep")).toMatchObject({ start: "00:00", end: "05:00" });
+  });
+});
