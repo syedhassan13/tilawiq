@@ -189,6 +189,7 @@ html[lang="ur"] body { font-family: var(--font-urdu), var(--font-ui), serif; lin
   margin-inline: auto;
   min-height: 100dvh;
   background: var(--parchment);
+  overflow-x: clip; /* scaled pulse rings must never cause sideways scrolling */
   display: flex;
   flex-direction: column;
 }
@@ -213,6 +214,70 @@ html[lang="ur"] body { font-family: var(--font-urdu), var(--font-ui), serif; lin
 .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 6rem); }
 .mb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise .3s ease both; }
-@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+/* ---------- Motion: "Mushaf & Moonlight" ----------
+   Only transform / opacity / clip-path / stroke-dashoffset are animated. Base styles are the final state, so
+   reduced-motion (which switches every animation off) always shows a complete UI. */
+:root {
+  --ease-out-soft: cubic-bezier(.2, .7, .2, 1);
+  --ease-wax: cubic-bezier(.4, 0, .2, 1);
+  --ease-stamp: cubic-bezier(.3, .6, .3, 1);
+}
+@keyframes tq-rise    { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes tq-fade    { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tq-twinkle { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+@keyframes tq-draw    { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+@keyframes tq-spin    { to { transform: rotate(360deg); } }
+@keyframes tq-float   { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes tq-pop     { 0% { opacity: 0; transform: scale(.3) rotate(-60deg); }
+                        70% { opacity: 1; transform: scale(1.1) rotate(6deg); }
+                        100% { opacity: 1; transform: none; } }
+@keyframes tq-grow    { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes tq-wax     { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tq-pulse   { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes tq-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes tq-stamp   { 0% { opacity: 0; transform: scale(1.7) rotate(-24deg); }
+                        60% { opacity: 1; transform: scale(.93) rotate(-8deg); }
+                        100% { opacity: 1; transform: rotate(-8deg); } }
+@keyframes tq-dock    { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes tq-dock-out { to { transform: translateY(100%); } }
+@keyframes tq-fade-out { to { opacity: 0; } }
+@keyframes tq-rise-out { to { opacity: 0; transform: translateY(14px); } }
+
+/* page sections: rise in one after another (.08s apart) */
+.tq-stagger > * { animation: tq-rise .8s var(--ease-out-soft) var(--d, 0s) both; }
+.tq-stagger > :nth-child(1) { --d: 0.0s; }
+.tq-stagger > :nth-child(2) { --d: 0.08s; }
+.tq-stagger > :nth-child(3) { --d: 0.16s; }
+.tq-stagger > :nth-child(4) { --d: 0.24s; }
+.tq-stagger > :nth-child(5) { --d: 0.32s; }
+.tq-stagger > :nth-child(6) { --d: 0.4s; }
+.tq-stagger > :nth-child(7) { --d: 0.48s; }
+.tq-stagger > :nth-child(8) { --d: 0.56s; }
+.tq-stagger > :nth-child(9) { --d: 0.64s; }
+.tq-stagger > :nth-child(10) { --d: 0.72s; }
+.tq-stagger > :nth-child(11) { --d: 0.8s; }
+.tq-stagger > :nth-child(12) { --d: 0.88s; }
+
+/* SVG children (circle, polygon, g) rotate / scale around their own centre */
+.tq-svg { transform-box: fill-box; transform-origin: center; }
+
+.tq-rise { animation: tq-rise .8s var(--ease-out-soft) var(--d, 0s) both; }
+.tq-fade { animation: tq-fade .8s ease var(--d, 0s) both; }
+.tq-pop  { animation: tq-pop .7s var(--ease-out-soft) var(--d, 0s) both; }
+.tq-grow { animation: tq-grow .7s var(--ease-out-soft) var(--d, 0s) both; transform-origin: left center; }
+.tq-draw { stroke-dasharray: 1000; animation: tq-draw 2s ease-in-out var(--d, 0s) both; }
+.tq-wax  { animation: tq-wax 2.2s var(--ease-wax) var(--d, .5s) both; will-change: clip-path; }
+.tq-stamp { animation: tq-stamp .6s var(--ease-stamp) var(--d, 0s) both; will-change: transform; }
+.tq-dock { animation: tq-dock .8s var(--ease-out-soft) var(--d, 0s) both; }
+/* bars grow from the reading-direction start */
+.tq-grow:dir(rtl) { transform-origin: right center; }
+/* looping ambient motion; paused while the tab is hidden */
+.tq-loop { will-change: auto; }
+html.tq-hidden .tq-loop { animation-play-state: paused !important; }
+/* press feedback (no looping motion on buttons) */
+button:not(:disabled), [role="button"] { transition: transform .12s; }
+button:not(:disabled):active, [role="button"]:active { transform: scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
