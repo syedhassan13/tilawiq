@@ -14,7 +14,12 @@ import { useStore } from "@/lib/store";
 
 type Mode = "in" | "up" | "forgot";
 
+/** Phones often add invisible characters, capital letters or a trailing space; strip them so a valid address is not rejected. */
+const cleanEmail = (v: string) => v.normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF\s]/g, "").replace(/[\u060C,]+$/, "").toLowerCase();
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 function friendly(msg: string): string {
+  if (/email/i.test(msg) && /(invalid|not valid|format)/i.test(msg)) return "That email address was not accepted. Check the spelling (for example name@gmail.com) and try again. If it is correct, try another email or contact support.";
   if (/invalid login/i.test(msg)) return "That email and password do not match. If you are new, choose “Create account”.";
   if (/already registered|already been registered/i.test(msg)) return "That email already has an account. Try signing in instead.";
   if (/rate limit|too many/i.test(msg)) return "Too many attempts. Please wait a few minutes and try again.";
@@ -53,19 +58,24 @@ function LoginForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!sb) return;
+    const addr = cleanEmail(email);
+    if (!EMAIL_RE.test(addr)) {
+      toast.error("That does not look like an email address. It should look like name@gmail.com.");
+      return;
+    }
     setBusy(true);
     try {
       const origin = window.location.origin;
       if (mode === "forgot") {
-        const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${origin}/auth/callback?next=/reset-password` });
+        const { error } = await sb.auth.resetPasswordForEmail(addr, { redirectTo: `${origin}/auth/callback?next=/reset-password` });
         if (error) throw error;
         setSent("If that email has an account, a reset link is on its way.");
       } else if (mode === "up") {
-        const { data, error } = await sb.auth.signUp({ email: email.trim(), password: pw, options: { data: { name: name.trim() || undefined }, emailRedirectTo: `${origin}/auth/callback` } });
+        const { data, error } = await sb.auth.signUp({ email: addr, password: pw, options: { data: { name: name.trim() || undefined }, emailRedirectTo: `${origin}/auth/callback` } });
         if (error) throw error;
         if (!data.session) setSent("Almost there — we sent a confirmation link to your email. Open it on this device to finish.");
       } else {
-        const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw });
+        const { error } = await sb.auth.signInWithPassword({ email: addr, password: pw });
         if (error) throw error;
       }
     } catch (err) {
@@ -94,7 +104,7 @@ function LoginForm() {
         ) : (
           <form onSubmit={submit} className="space-y-3">
             {mode === "up" && <Field label="Your name"><TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="given-name" placeholder="e.g. Ayesha" /></Field>}
-            <Field label="Email"><TextInput type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" placeholder="you@example.com" /></Field>
+            <Field label="Email"><TextInput type="email" required autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" placeholder="you@example.com" /></Field>
             {mode !== "forgot" && (
               <Field label="Password" hint={mode === "up" ? "At least 8 characters." : undefined}>
                 <TextInput type="password" required minLength={mode === "up" ? 8 : 1} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete={mode === "up" ? "new-password" : "current-password"} />
