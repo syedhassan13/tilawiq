@@ -13,10 +13,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [onboarded, router]);
   if (!onboarded) return null;
   return (
-    <>
-      <main className="pb-safe mx-auto w-full max-w-xl flex-1 px-4 pt-4">{children}</main>
+    <div className="app-shell">
+      <main className="pb-safe flex-1 px-4 pt-[22px]">{children}</main>
       <BottomNav />
       <ReminderScheduler />
-    </>
+    </div>
   );
 }
