@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { loadCore } from "@/lib/quran-client";
+import { initCloud } from "@/lib/cloud";
 import { LogoMark } from "./logo";
 
 /** Hydrates the persisted store, loads the bundled Quran metadata, registers the service worker and syncs <html dir/lang>. */
@@ -15,6 +16,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       .then(() => loadCore())
       .then(() => {
         useStore.setState({ hydrated: true });
+        initCloud();
         if (live) setReady(true);
       })
       .catch(() => live && setReady(true));
