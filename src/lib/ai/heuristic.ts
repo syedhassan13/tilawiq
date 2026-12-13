@@ -30,7 +30,9 @@ const DAY_WORDS: [number, RegExp][] = [
   [0, /\b(sun|sunday|itwar|itwaar|ittwar)\b|اتوار/],
 ];
 
-const RANGE = /(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:to|se|-|–|—|till|until|tak|سے|تا)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/i;
+const BAJE = String.raw`(?:\s*(?:baje|bje|o'?clock|بجے))?`;
+const DAYPART = String.raw`(?:(?:subah|subha|sabah|raat|rat|shaam|sham|morning|night|evening|صبح|رات|شام)\s*)?`;
+const RANGE = new RegExp(String.raw`(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?${BAJE}\s*(?:to|se|-|–|—|till|until|tak|سے|تا)\s*${DAYPART}(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?`, "i");
 
 function hour24(h: number, m: number, ap: string | undefined): number {
   if (ap) {
