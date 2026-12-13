@@ -33,17 +33,17 @@ function Callback() {
   }, [router, params]);
 
   return (
-    <div className="arch-bg grid min-h-dvh place-items-center px-6 text-center">
+    <div className=" grid min-h-dvh place-items-center px-6 text-center">
       {failed ? (
         <div className="space-y-3">
-          <p className="font-display text-2xl text-cream">That link has expired</p>
-          <p className="text-sm text-muted-foreground">Request a new one and open it on the same device.</p>
-          <Link href="/login" className="text-gold underline underline-offset-2">Back to sign in</Link>
+          <p className="font-display text-2xl text-ink">That link has expired</p>
+          <p className="text-sm text-ink-muted">Request a new one and open it on the same device.</p>
+          <Link href="/login" className="text-vermillion underline underline-offset-2">Back to sign in</Link>
         </div>
       ) : (
         <div className="flex animate-pulse flex-col items-center gap-3">
           <LogoMark size={64} />
-          <p className="text-sm text-muted-foreground">Signing you in…</p>
+          <p className="text-sm text-ink-muted">Signing you in…</p>
         </div>
       )}
     </div>

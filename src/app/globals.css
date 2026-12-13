@@ -5,19 +5,39 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* ---- Mushaf & Moonlight palette (single source of truth: the :root custom properties below) ---- */
+  --color-parchment: var(--parchment);
+  --color-vellum: var(--vellum);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-lapis: var(--lapis);
+  --color-lapis-deep: var(--lapis-deep);
+  --color-lapis-soft: var(--lapis-soft);
+  --color-on-lapis: var(--on-lapis);
+  --color-on-lapis-muted: var(--on-lapis-muted);
+  --color-gold: var(--gold);
+  --color-gold-text: var(--gold-text);
+  --color-gold-bright: var(--gold-bright);
+  --color-gold-line: var(--gold-line);
+  --color-gold-wash: var(--gold-wash);
+  --color-vermillion: var(--vermillion);
+  --color-vermillion-deep: var(--vermillion-deep);
+  --color-track: var(--track);
+  --color-wash-row: var(--wash-row);
+  --color-locked: var(--locked);
+  --color-ring-empty: var(--ring-empty);
+
+  --font-sans: var(--font-ui), system-ui, sans-serif;
+  --font-heading: var(--font-head), "Reem Kufi", system-ui, sans-serif;
+  --font-arabic: var(--font-quran), "Amiri Quran", serif;
+  --font-amiri: var(--font-amiri), "Amiri", serif;
+  --font-urdu: var(--font-nastaliq), "Noto Nastaliq Urdu", serif;
+
+  /* shadcn semantic colours -> palette */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-display), Georgia, serif;
-  --font-arabic: var(--font-quran), "Amiri Quran", serif;
-  --font-urdu: var(--font-nastaliq), "Noto Nastaliq Urdu", serif;
-  --color-gold: #D4A24C;
-  --color-gold-soft: #E7C27E;
-  --color-cream: #F5EBD3;
-  --color-forest: #052E25;
-  --color-forest-2: #0B3B2E;
-  --color-forest-3: #134A3B;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -47,50 +67,76 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* radius: 3px buttons / controls, 4px cards */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
 }
 
-
 :root {
-  /* Tilawiq brand: deep green #052E25 -> #0B3B2E, gold #D4A24C, cream #F5EBD3 */
-  --background: #052E25;
-  --foreground: #F5EBD3;
-  --card: #0B3B2E;
-  --card-foreground: #F5EBD3;
-  --popover: #0B3B2E;
-  --popover-foreground: #F5EBD3;
-  --primary: #D4A24C;
-  --primary-foreground: #052E25;
-  --secondary: #134A3B;
-  --secondary-foreground: #F5EBD3;
-  --muted: #0F4033;
-  --muted-foreground: #B9C9BC;
-  --accent: #134A3B;
-  --accent-foreground: #F5EBD3;
-  --destructive: #E5736B;
-  --border: rgba(212, 162, 76, 0.22);
-  --input: rgba(245, 235, 211, 0.18);
-  --ring: #D4A24C;
-  --chart-1: #D4A24C;
-  --chart-2: #E7C27E;
-  --chart-3: #7FB89E;
-  --chart-4: #B9C9BC;
-  --chart-5: #134A3B;
-  --radius: 0.9rem;
-  --sidebar: #0B3B2E;
-  --sidebar-foreground: #F5EBD3;
-  --sidebar-primary: #D4A24C;
-  --sidebar-primary-foreground: #052E25;
-  --sidebar-accent: #134A3B;
-  --sidebar-accent-foreground: #F5EBD3;
-  --sidebar-border: rgba(212, 162, 76, 0.22);
-  --sidebar-ring: #D4A24C;
+  /* palette */
+  --parchment: #F3EBDA;      /* page background */
+  --vellum: #FBF6EA;         /* cards, reader page, nav */
+  --ink: #1C1B19;            /* text */
+  --ink-muted: #5E574B;      /* secondary text */
+  --rule: #D8C9A8;           /* borders */
+  --lapis: #1F3B73;          /* primary, today, active */
+  --lapis-deep: #142849;
+  --lapis-soft: #2E4F8C;
+  --on-lapis: #F7EFDC;
+  --on-lapis-muted: #C7D0E4;
+  --gold: #B8862F;           /* lines and "done" - decorative only, never small text */
+  --gold-text: #8A6420;      /* small gold labels (4.5:1 on parchment/vellum) */
+  --gold-bright: #E8C677;    /* gold on lapis */
+  --gold-line: #D9AE5B;
+  --gold-wash: #E8D3A2;      /* partial */
+  --vermillion: #A63D24;     /* ayah numbers, missed, nudges, links */
+  /* derived tones used by the artboards */
+  --vermillion-deep: #7E2C18; /* link hover */
+  --track: #E5D8BC;           /* bar tracks, day band */
+  --wash-row: #E9DFC8;        /* "today" row wash */
+  --locked: #9C927E;          /* locked medallion / upcoming star outline */
+  --ring-empty: #C9BC9E;      /* empty juz segment outline */
+  --ink-soft: #4E483D;        /* translation text */
+
+  /* shadcn semantic mapping */
+  --background: var(--parchment);
+  --foreground: var(--ink);
+  --card: var(--vellum);
+  --card-foreground: var(--ink);
+  --popover: var(--vellum);
+  --popover-foreground: var(--ink);
+  --primary: var(--lapis);
+  --primary-foreground: var(--on-lapis);
+  --secondary: var(--track);
+  --secondary-foreground: var(--ink);
+  --muted: var(--track);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--wash-row);
+  --accent-foreground: var(--ink);
+  --destructive: var(--vermillion);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--lapis);
+  --chart-1: var(--gold);
+  --chart-2: var(--gold-line);
+  --chart-3: var(--lapis);
+  --chart-4: var(--lapis-soft);
+  --chart-5: var(--vermillion);
+  --radius: 4px;
+  --sidebar: var(--vellum);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--lapis);
+  --sidebar-primary-foreground: var(--on-lapis);
+  --sidebar-accent: var(--wash-row);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--rule);
+  --sidebar-ring: var(--lapis);
 }
 
 @layer base {
@@ -99,56 +145,74 @@
   }
   html {
     @apply font-sans;
-    color-scheme: dark;
+    color-scheme: light;
+    background: var(--parchment);
     -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-background text-foreground;
-    background-image:
-      radial-gradient(1200px 500px at 50% -10%, rgba(212, 162, 76, 0.12), transparent 60%),
-      linear-gradient(180deg, #052E25 0%, #0B3B2E 100%);
-    background-attachment: fixed;
     min-height: 100dvh;
   }
   h1, h2, h3, .font-display {
     font-family: var(--font-heading);
-    letter-spacing: 0.01em;
+    font-weight: 500;
   }
+  a { color: var(--vermillion); }
+  a:hover { color: var(--vermillion-deep); }
   [dir="rtl"] { text-align: right; }
+  /* Urdu UI: Nastaliq needs generous leading */
+  /* mixed Urdu/English strings: let each block take the direction of its first strong letter */
+html[dir="rtl"] :is(p, h1, h2, h3, .bidi) { unicode-bidi: plaintext; }
+html[lang="ur"] body { font-family: var(--font-urdu), var(--font-ui), serif; line-height: 2.2; }
+  html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3 { font-family: var(--font-urdu), serif; line-height: 2; }
+  :focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; }
 }
 
 /* Scripts */
 .arabic {
   font-family: var(--font-arabic);
   direction: rtl;
-  line-height: 2.3;
+  line-height: 2.15;
   font-feature-settings: "liga" 1, "calt" 1;
 }
+.amiri { font-family: var(--font-amiri); }
 .urdu {
   font-family: var(--font-urdu);
   direction: rtl;
-  line-height: 2.5;
+  line-height: 2.2;
 }
-/* Cream "paper" surface used by the reader */
-.paper {
-  background: #F5EBD3;
-  color: #0b2a21;
-  border: 1px solid rgba(212, 162, 76, 0.5);
-}
-.paper .muted { color: #4a5b52; }
 
-/* Brand utilities */
-.gold-text { color: var(--color-gold); }
-.card-glow { box-shadow: 0 0 0 1px rgba(212,162,76,0.18), 0 10px 30px -12px rgba(0,0,0,0.5); }
-.pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem); }
-.mb-safe { padding-bottom: env(safe-area-inset-bottom); }
-.arch-bg {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(212,162,76,0.18) 0%, transparent 55%),
-    linear-gradient(180deg, #052E25, #0B3B2E);
+/* Centre the phone-first app at ~480px on desktop */
+.app-shell {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  min-height: 100dvh;
+  background: var(--parchment);
+  display: flex;
+  flex-direction: column;
 }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise .35s ease both; }
-@keyframes glow-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(212,162,76,.45);} 50% { box-shadow: 0 0 0 10px rgba(212,162,76,0);} }
-.pulse-gold { animation: glow-pulse 2.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .rise, .pulse-gold { animation: none; } }
+@media (min-width: 520px) {
+  html { background: var(--track); }
+  .app-shell { border-inline: 1px solid var(--rule); }
+}
+
+/* Small caps eyebrow used above sections ("Next sitting", "Will it fit?") */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+[lang="ur"] .eyebrow, html[lang="ur"] .eyebrow { letter-spacing: 0; text-transform: none; }
+
+/* Dotted-gold ruled lists */
+.ruled > * { border-bottom: 1px dotted var(--gold); }
+.ruled-solid { border-top: 1px solid var(--gold); border-bottom: 1px solid var(--gold); }
+
+.pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 6rem); }
+.mb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .3s ease both; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AiRoutineImport } from "@/components/ai-routine-import";
 import { RoutineEditor, Timeline } from "@/components/routine-editor";
 import { Chip } from "@/components/form";
-import { Panel, Pill, SectionTitle } from "@/components/ui-kit";
+import { Panel, Tag, SectionTitle } from "@/components/ui-kit";
 import { buildWindows, dayInputs, weekdayOf, type Routine } from "@/lib/engine";
 import { ROUTINE_TEMPLATES } from "@/lib/routines";
 import { prayersFn } from "@/lib/planning";
@@ -40,12 +40,12 @@ export default function RoutinesPage() {
   return (
     <div className="rise space-y-4 pb-4">
       <header>
-        <h1 className="font-display text-3xl text-cream">Routines</h1>
-        <p className="text-sm text-muted-foreground">Create as many as you need and reuse them. Each weekday uses the first routine that lists it.</p>
+        <h1 className="font-display text-[27px] leading-[1.1] text-ink">Routines</h1>
+        <p className="text-sm text-ink-muted">Create as many as you need and reuse them. Each weekday uses the first routine that lists it.</p>
       </header>
 
       {dirty && (
-        <Button className="pulse-gold h-12 w-full font-semibold" onClick={() => { rebuildPlan("Routines changed"); setDirty(false); toast.success("Plan rebuilt around your new routines"); }}>
+        <Button className=" h-12 w-full font-semibold" onClick={() => { rebuildPlan("Routines changed"); setDirty(false); toast.success("Plan rebuilt around your new routines"); }}>
           <RefreshCw className="me-1 size-4" /> Update my plan from today
         </Button>
       )}
@@ -55,10 +55,10 @@ export default function RoutinesPage() {
           <Panel key={r.id}>
             <button type="button" className="flex w-full items-center justify-between text-start" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
               <span>
-                <span className="font-display text-xl text-cream">{r.name}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{r.days.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" · ")}</span>
+                <span className="font-display text-xl text-ink">{r.name}</span>
+                <span className="mt-0.5 block text-xs text-ink-muted">{r.days.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" · ")}</span>
               </span>
-              <span className="text-xs text-gold">{open === r.id ? "Close" : "Edit"}</span>
+              <span className="text-xs text-gold-text">{open === r.id ? "Close" : "Edit"}</span>
             </button>
             {open === r.id ? (
               <div className="mt-3">
@@ -68,16 +68,16 @@ export default function RoutinesPage() {
               <Timeline blocks={r.blocks} className="mt-2" />
             )}
             <div className="mt-3 border-t border-border pt-2">
-              <p className="mb-1 text-xs uppercase tracking-wide text-gold">Free reading windows</p>
+              <p className="mb-1 text-xs uppercase tracking-wide text-gold-text">Free reading windows</p>
               <div className="flex flex-wrap gap-1.5">
                 {preview[r.id]?.length ? preview[r.id].map((w, i) => (
-                  <Pill key={i} tone={w.q >= 0.8 ? "gold" : "default"}>{fmtClock(w.s)}–{fmtClock(w.e)} · {w.kind.replace("_", " ")}</Pill>
-                )) : <span className="text-xs text-muted-foreground">No free window — everything is busy.</span>}
+                  <Tag key={i} tone={w.q >= 0.8 ? "gold" : "default"}>{fmtClock(w.s)}–{fmtClock(w.e)} · {w.kind.replace("_", " ")}</Tag>
+                )) : <span className="text-xs text-ink-muted">No free window — everything is busy.</span>}
               </div>
             </div>
           </Panel>
         ))}
-        {routines.length === 0 && <Panel className="text-center text-sm text-muted-foreground">No routines yet — add one below.</Panel>}
+        {routines.length === 0 && <Panel className="text-center text-sm text-ink-muted">No routines yet — add one below.</Panel>}
       </div>
 
       <SectionTitle>Add a routine</SectionTitle>
@@ -87,10 +87,10 @@ export default function RoutinesPage() {
         ))}
       </div>
       <Panel>
-        <p className="mb-2 font-display text-lg text-cream">…or describe it</p>
+        <p className="mb-2 font-display text-lg text-ink">…or describe it</p>
         <AiRoutineImport onAdd={(r) => update([...routines, ...r])} />
       </Panel>
-      <p className="px-1 text-center text-xs text-muted-foreground">Day {app.dayIdx}: changes only affect today and later days. Past days stay as they were.</p>
+      <p className="px-1 text-center text-xs text-ink-muted">Day {app.dayIdx}: changes only affect today and later days. Past days stay as they were.</p>
     </div>
   );
 }

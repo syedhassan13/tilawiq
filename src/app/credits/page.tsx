@@ -14,21 +14,21 @@ const ROWS: [string, string, string][] = [
 
 export default function Credits() {
   return (
-    <div className="arch-bg min-h-dvh px-4 py-6">
+    <div className=" min-h-dvh px-4 py-6">
       <div className="mx-auto max-w-xl space-y-4">
         <Link href="/"><Wordmark size={20} /></Link>
-        <h1 className="font-display text-3xl text-cream">Credits &amp; sources</h1>
-        <p className="text-sm text-muted-foreground">Every text you read in Tilawiq comes from a verified source named below. We never alter the Arabic text.</p>
+        <h1 className="font-display text-[27px] leading-[1.1] text-ink">Credits &amp; sources</h1>
+        <p className="text-sm text-ink-muted">Every text you read in Tilawiq comes from a verified source named below. We never alter the Arabic text.</p>
         <ul className="space-y-3">
           {ROWS.map(([what, who, note]) => (
-            <li key={what} className="rounded-2xl border border-border bg-card/80 p-4">
-              <p className="text-xs uppercase tracking-wide text-gold">{what}</p>
-              <p className="mt-0.5 font-medium text-cream">{who}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{note}</p>
+            <li key={what} className="rounded-lg border border-border bg-vellum p-4">
+              <p className="text-xs uppercase tracking-wide text-gold-text">{what}</p>
+              <p className="mt-0.5 font-medium text-ink">{who}</p>
+              <p className="mt-1 text-sm text-ink-muted">{note}</p>
             </li>
           ))}
         </ul>
-        <Link href="/today" className="inline-block text-sm text-gold underline underline-offset-2">← Back to the app</Link>
+        <Link href="/today" className="inline-block text-sm text-vermillion underline underline-offset-2">← Back to the app</Link>
       </div>
     </div>
   );

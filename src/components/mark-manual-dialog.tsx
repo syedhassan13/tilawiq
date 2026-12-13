@@ -76,9 +76,9 @@ export function MarkManualDialog({ open, onOpenChange, defaultFrom, defaultTo }:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] border-gold/30 bg-[#0B3B2E] sm:max-w-md">
+      <DialogContent className="max-w-[calc(100%-2rem)] border-gold bg-vellum sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl text-cream">I read in my Mushaf</DialogTitle>
+          <DialogTitle className="font-display text-2xl text-ink">I read in my Mushaf</DialogTitle>
           <DialogDescription>Tell us where you started and stopped. Para + Ruku works with any print.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -89,9 +89,9 @@ export function MarkManualDialog({ open, onOpenChange, defaultFrom, defaultTo }:
           </div>
           <Field label="From (start of)"><AyahPicker meta={meta} mode={mode} value={from} onChange={setFrom} isEnd={false} /></Field>
           <Field label="To (end of)"><AyahPicker meta={meta} mode={mode} value={to} onChange={setTo} isEnd /></Field>
-          <div className="rounded-xl border border-border bg-black/20 p-3 text-sm">
-            <p className="font-medium text-cream">{info.label}</p>
-            <p className="text-xs text-muted-foreground">{info.pr} · Madani {info.pg} · {info.count} ayahs (~{pagesIn(meta, info.a, info.b).toFixed(1)} pages)</p>
+          <div className="rounded-lg border border-border bg-vellum p-3 text-sm">
+            <p className="font-medium text-ink">{info.label}</p>
+            <p className="text-xs text-ink-muted">{info.pr} · Madani {info.pg} · {info.count} ayahs (~{pagesIn(meta, info.a, info.b).toFixed(1)} pages)</p>
           </div>
           <Button className="w-full" size="lg" onClick={save} disabled={info.count < 1}>Mark as read</Button>
         </div>

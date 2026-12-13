@@ -110,7 +110,7 @@ export async function pullFromCloud(sb: SupabaseClient): Promise<boolean> {
     earned: (cfg.earned as Record<string, string>) ?? {},
     cameBack: !!cfg.cameBack,
     dateAssignments: (cfg.dateAssignments as Record<string, string>) ?? {},
-    routines: rs.map((r) => ({ id: r.client_id, name: r.name, color: r.color ?? "#4A9C8C", days: r.days, blocks: [...r.routine_blocks].sort((a, b) => a.position - b.position).map((b, i) => ({ id: `${r.client_id}-${i}`, type: b.type, label: b.label ?? undefined, start: b.start_min, end: b.end_min })) })),
+    routines: rs.map((r) => ({ id: r.client_id, name: r.name, color: r.color ?? "var(--lapis-soft)", days: r.days, blocks: [...r.routine_blocks].sort((a, b) => a.position - b.position).map((b, i) => ({ id: `${r.client_id}-${i}`, type: b.type, label: b.label ?? undefined, start: b.start_min, end: b.end_min })) })),
     overrides: ov.map((o) => ({ date: o.date, busyFrom: o.busy_from, busyTo: o.busy_to, note: o.note ?? undefined })),
     logs,
     plan,

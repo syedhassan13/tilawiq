@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
+import { Wordmark } from "@/components/logo";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -43,8 +43,8 @@ function LoginForm() {
   if (!sb) {
     return (
       <Panel className="space-y-2 text-center">
-        <p className="font-display text-xl text-cream">Accounts are not enabled here</p>
-        <p className="text-sm text-muted-foreground">This deployment runs fully on your device. Your plan is saved in this browser.</p>
+        <p className="font-display text-xl text-ink">Accounts are not enabled here</p>
+        <p className="text-sm text-ink-muted">This deployment runs fully on your device. Your plan is saved in this browser.</p>
         <Link href="/onboarding"><Button className="mt-2 w-full">Continue without an account</Button></Link>
       </Panel>
     );
@@ -84,13 +84,13 @@ function LoginForm() {
       </div>
       <Panel className="space-y-4">
         <div>
-          <h1 className="font-display text-2xl text-cream">{title}</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="font-display text-2xl text-ink">{title}</h1>
+          <p className="text-sm text-ink-muted">
             {mode === "up" ? "Your plan and progress are saved to your account and follow you across devices." : mode === "forgot" ? "We will email you a link to choose a new password." : "Sign in to pick up your plan on any device."}
           </p>
         </div>
         {sent ? (
-          <p role="status" className="rounded-xl border border-gold/40 bg-gold/10 p-3 text-sm text-cream">{sent}</p>
+          <p role="status" className="rounded-lg border border-gold bg-gold-wash p-3 text-sm text-ink">{sent}</p>
         ) : (
           <form onSubmit={submit} className="space-y-3">
             {mode === "up" && <Field label="Your name"><TextInput value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="given-name" placeholder="e.g. Ayesha" /></Field>}
@@ -104,14 +104,14 @@ function LoginForm() {
               {busy && <Loader2 className="me-1 size-4 animate-spin" />}
               {mode === "up" ? "Create account" : mode === "forgot" ? "Send reset link" : "Sign in"}
             </Button>
-            {mode === "in" && <button type="button" className="block w-full text-center text-sm text-gold underline underline-offset-2" onClick={() => setMode("forgot")}>Forgot your password?</button>}
-            {mode === "forgot" && <button type="button" className="block w-full text-center text-sm text-gold underline underline-offset-2" onClick={() => setMode("in")}>Back to sign in</button>}
+            {mode === "in" && <button type="button" className="block w-full text-center text-sm text-vermillion underline underline-offset-2" onClick={() => setMode("forgot")}>Forgot your password?</button>}
+            {mode === "forgot" && <button type="button" className="block w-full text-center text-sm text-vermillion underline underline-offset-2" onClick={() => setMode("in")}>Back to sign in</button>}
           </form>
         )}
       </Panel>
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-xs text-ink-muted">
         {onboarded ? "Your current plan on this device will be saved to your account." : "No account? "}
-        {!onboarded && <Link href="/onboarding" className="text-gold underline underline-offset-2">Continue without one</Link>}
+        {!onboarded && <Link href="/onboarding" className="text-vermillion underline underline-offset-2">Continue without one</Link>}
       </p>
     </div>
   );
@@ -119,15 +119,15 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="arch-bg flex min-h-dvh flex-col items-center px-5 pb-10 pt-8">
+    <div className=" flex min-h-dvh flex-col items-center px-5 pb-10 pt-8">
       <div className="rise w-full max-w-md space-y-6">
         <Link href="/" className="flex justify-center" aria-label="Tilawiq home">
-          <Image src="/brand/logo.jpg" alt="Tilawiq" width={120} height={120} className="h-24 w-24 rounded-3xl ring-1 ring-gold/30" priority />
+          <Wordmark size={30} />
         </Link>
         <Suspense fallback={null}>
           <LoginForm />
         </Suspense>
-        <p className="text-center text-[11px] text-muted-foreground">
+        <p className="text-center text-[11px] text-ink-muted">
           By continuing you agree to the <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
         </p>
       </div>

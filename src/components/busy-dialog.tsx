@@ -34,9 +34,9 @@ export function BusyDialog({ open, onOpenChange, onDone }: { open: boolean; onOp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] border-gold/30 bg-[#0B3B2E] sm:max-w-md">
+      <DialogContent className="max-w-[calc(100%-2rem)] border-gold bg-vellum sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl text-cream">Life happens</DialogTitle>
+          <DialogTitle className="font-display text-2xl text-ink">Life happens</DialogTitle>
           <DialogDescription>Tell Tilawiq when you&apos;re busy. It removes that time and re-flows the days that follow.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
