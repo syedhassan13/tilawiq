@@ -4,13 +4,28 @@ import { juzOf, locate, pageOf } from "./engine/quran";
 export const surahName = (m: QuranMeta, s: number) => m.suras[s - 1].tname;
 export const surahArabic = (m: QuranMeta, s: number) => m.suras[s - 1].name;
 
-/** "Al-Baqara 2:142 → 2:176" style label. */
+/**
+ * Plain-words label for a stretch of the Quran, used everywhere in the app:
+ *   "Surah Al-Fatiha" · "Al-Baqarah, verses 146–252" · "Al-Fatiha to Al-Baqarah, verse 145" ·
+ *   "Al-Baqarah from verse 253 to Al-Imran, verse 92"
+ * (a verse number is left out when the range starts at a surah's first verse or ends at its last).
+ */
 export function rangeLabel(m: QuranMeta, from: number, to: number): string {
   if (from < 0) return "—";
   const a = locate(m, from);
   const b = locate(m, to);
-  if (a.surah === b.surah) return `${surahName(m, a.surah)} ${a.surah}:${a.ayah}–${b.ayah}`;
-  return `${surahName(m, a.surah)} ${a.surah}:${a.ayah} → ${surahName(m, b.surah)} ${b.surah}:${b.ayah}`;
+  const sa = surahName(m, a.surah);
+  const sb = surahName(m, b.surah);
+  const startsAtTop = a.ayah === 1;
+  const endsAtEnd = b.ayah === m.suras[b.surah - 1].ayas;
+  if (a.surah === b.surah) {
+    if (startsAtTop && endsAtEnd) return `Surah ${sa}`;
+    if (a.ayah === b.ayah) return `${sa}, verse ${a.ayah}`;
+    return `${sa}, verses ${a.ayah}–${b.ayah}`;
+  }
+  const left = startsAtTop ? sa : `${sa} from verse ${a.ayah}`;
+  const right = endsAtEnd ? sb : `${sb}, verse ${b.ayah}`;
+  return `${left} to ${right}`;
 }
 
 export function paraRukuLabel(m: QuranMeta, from: number, to: number): string {
@@ -19,7 +34,8 @@ export function paraRukuLabel(m: QuranMeta, from: number, to: number): string {
   const j2 = juzOf(m, to);
   const r1 = paraRuku(m, from);
   const r2 = paraRuku(m, to);
-  return j1 === j2 ? `Para ${j1}, ruku ${r1} → ${r2}` : `Para ${j1}, ruku ${r1} → Para ${j2}, ruku ${r2}`;
+  if (j1 === j2) return r1 === r2 ? `Para ${j1}, ruku ${r1}` : `Para ${j1}, ruku ${r1} to ${r2}`;
+  return `Para ${j1}, ruku ${r1} to Para ${j2}, ruku ${r2}`;
 }
 
 /**
@@ -53,7 +69,7 @@ export function paraRukuRange(m: QuranMeta, juz: number, r: number): [number, nu
 export const pageLabel = (m: QuranMeta, from: number, to: number) => {
   const a = pageOf(m, from);
   const b = pageOf(m, to);
-  return a === b ? `p. ${a}` : `pp. ${a}–${b}`;
+  return a === b ? `Page ${a}` : `Pages ${a}–${b}`;
 };
 
 export const fmtClock = (min: number) => {
