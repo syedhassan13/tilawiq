@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkParse, extractJson, mentionedHours } from "@/lib/ai/check";
 import { parseRoutine } from "@/lib/ai/run";
-import { providerChain } from "@/lib/ai/providers";
+import { cleanKey, providerChain } from "@/lib/ai/providers";
 import type { RoutineParse } from "@/lib/ai/schema";
 
 const mk = (blocks: RoutineParse["routines"][number]["blocks"], extra: Partial<RoutineParse> = {}): RoutineParse => ({
@@ -78,5 +78,14 @@ describe("without a Groq key", () => {
     expect(labels).toContain("groq:llama-3.3-70b-versatile");
     expect(labels.some((l) => /gemini/i.test(l))).toBe(false);
     delete process.env.GROQ_API_KEY;
+  });
+});
+
+describe("cleaning an API key", () => {
+  it("drops an invisible byte-order mark, quotes and spaces", () => {
+    expect(cleanKey("﻿gsk_abc123")).toBe("gsk_abc123");
+    expect(cleanKey(" \"gsk_abc123\"
+")).toBe("gsk_abc123");
+    expect(cleanKey(undefined)).toBe("");
   });
 });

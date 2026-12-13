@@ -1,4 +1,4 @@
-import { groq } from "@ai-sdk/groq";
+import { createGroq } from "@ai-sdk/groq";
 import type { LanguageModel } from "ai";
 
 export interface Provider {
@@ -6,6 +6,9 @@ export interface Provider {
   model: LanguageModel;
   label: string;
 }
+
+/** Keys pasted into dashboards or piped from a shell can carry quotes, spaces or an invisible byte-order mark; HTTP headers reject those. */
+export const cleanKey = (k: string | undefined) => (k ?? "").replace(/[^!-~]/g, "").replace(/^["']+|["']+$/g, "");
 
 export const premiumEnabled = () => process.env.PREMIUM_ENABLED === "true" || process.env.NEXT_PUBLIC_PREMIUM_ENABLED === "true";
 
@@ -23,7 +26,9 @@ export function providerChain(tier: "free" | "premium" = "free"): Provider[] {
   if (tier === "premium" && premiumEnabled() && process.env.PREMIUM_AI_MODEL) {
     chain.push({ name: "premium", model: process.env.PREMIUM_AI_MODEL, label: process.env.PREMIUM_AI_MODEL });
   }
-  if (process.env.GROQ_API_KEY) {
+  const key = cleanKey(process.env.GROQ_API_KEY);
+  if (key) {
+    const groq = createGroq({ apiKey: key });
     const ids = [...new Set([process.env.GROQ_MODEL, ...GROQ_MODELS].filter((x): x is string => !!x))];
     for (const id of ids) chain.push({ name: "groq", model: groq(id), label: id });
   }
