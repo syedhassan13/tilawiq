@@ -96,3 +96,31 @@ export const sum = (a: ArrayLike<number>) => {
   for (let i = 0; i < a.length; i++) s += a[i];
   return s;
 };
+
+const pwCache = new WeakMap<QuranMeta, Float32Array>();
+/** Per-ayah share of a Madani page (1 / ayahs on its page). Late paras have many short ayahs per page, so a flat average is wrong. */
+export function pageWeights(m: QuranMeta): Float32Array {
+  let w = pwCache.get(m);
+  if (w) return w;
+  w = new Float32Array(m.total);
+  for (let p = 1; p <= m.pageStart.length; p++) {
+    const [a, b] = pageRange(m, p);
+    for (let i = a; i <= b; i++) w[i] = 1 / (b - a + 1);
+  }
+  pwCache.set(m, w);
+  return w;
+}
+/** Fractional Madani pages covered by the inclusive ayah range. */
+export function pagesIn(m: QuranMeta, from: number, to: number): number {
+  const w = pageWeights(m);
+  let s = 0;
+  for (let i = from; i <= to; i++) s += w[i];
+  return s;
+}
+/** Pages covered by the ayahs flagged in `done`. */
+export function pagesDone(m: QuranMeta, done: Uint8Array): number {
+  const w = pageWeights(m);
+  let s = 0;
+  for (let i = 0; i < m.total; i++) if (done[i]) s += w[i];
+  return s;
+}

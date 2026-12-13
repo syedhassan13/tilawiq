@@ -9,7 +9,8 @@ import { LoadMeter, Panel, Pill, SectionTitle } from "@/components/ui-kit";
 import { Chip } from "@/components/form";
 import { getCtx, rebuildPlan } from "@/lib/actions";
 import { useApp } from "@/lib/use-app";
-import { daysFrom, dayStatus, pagesOf, remainingAtoms, type DayStatus } from "@/lib/planning";
+import { pagesIn } from "@/lib/engine/quran";
+import { daysFrom, dayStatus, remainingAtoms, type DayStatus } from "@/lib/planning";
 import { feasibilitySuggestions, fmtHours, type PlannedDay } from "@/lib/engine";
 import { fmtClock, fmtDur, paraRukuLabel, rangeLabel } from "@/lib/describe";
 import { useStore } from "@/lib/store";
@@ -116,7 +117,7 @@ export default function PlanPage() {
                 <span className={`grid size-9 shrink-0 place-items-center rounded-lg border text-sm font-semibold ${TONE[s.status]}`}>{d.dayNo}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-cream">{rangeLabel(meta, d.from, d.to)}</span>
-                  <span className="block text-xs text-muted-foreground">{pagesOf(d.ayahCount).toFixed(1)} pages · {fmtDur(d.minutes)} · {d.sessions.length} session{d.sessions.length === 1 ? "" : "s"}</span>
+                  <span className="block text-xs text-muted-foreground">{pagesIn(core.meta, d.from, d.to).toFixed(1)} pages · {fmtDur(d.minutes)} · {d.sessions.length} session{d.sessions.length === 1 ? "" : "s"}</span>
                 </span>
                 {d.overCapacity && <Pill tone="bad">over</Pill>}
               </button>

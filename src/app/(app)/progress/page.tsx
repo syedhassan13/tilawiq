@@ -8,7 +8,7 @@ import { getAchievements, undoLog } from "@/lib/actions";
 import { useApp } from "@/lib/use-app";
 import { useT } from "@/lib/i18n";
 import { juzCompletion, longestStreak } from "@/lib/streak";
-import { AYAHS_PER_PAGE, pagesOf } from "@/lib/planning";
+import { pagesDone, pagesIn } from "@/lib/engine/quran";
 import { rangeLabel } from "@/lib/describe";
 import { juzRange } from "@/lib/engine";
 import { useStore } from "@/lib/store";
@@ -29,7 +29,9 @@ export default function ProgressPage() {
   const juzDone = juz.filter((x) => x >= 0.999).length;
   const best = longestStreak(new Set(app.logs.map((l) => l.date)), app.settings.startDate, app.todayISO);
   const plannedToDate = plan.days.filter((d) => d.dayNo < app.dayIdx).reduce((s, d) => s + d.ayahCount, 0);
-  const aheadAyahs = app.doneCount - plannedToDate;
+  const donePages = pagesDone(meta, done);
+  const plannedPages = plan.days.filter((d) => d.dayNo < app.dayIdx && d.ayahCount > 0).reduce((s, d) => s + pagesIn(meta, d.from, d.to), 0);
+  const aheadPages = donePages - plannedPages;
   const khatm = juzDone === 30;
 
   return (
@@ -53,8 +55,8 @@ export default function ProgressPage() {
         </ProgressRing>
         <div className="space-y-1 text-sm">
           <p className="text-cream"><b className="text-gold">{juzDone}</b> of 30 paras complete</p>
-          <p className="text-muted-foreground">{pagesOf(app.doneCount).toFixed(0)} of 604 pages · {app.doneCount.toLocaleString()} ayahs</p>
-          <p className={aheadAyahs >= 0 ? "text-emerald-300" : "text-amber-200"}>{aheadAyahs >= 0 ? `On track${aheadAyahs > AYAHS_PER_PAGE ? ` · ${pagesOf(aheadAyahs).toFixed(1)} pages ahead` : ""}` : `${pagesOf(-aheadAyahs).toFixed(1)} pages behind schedule`}</p>
+          <p className="text-muted-foreground">{donePages.toFixed(0)} of 604 pages · {app.doneCount.toLocaleString()} ayahs</p>
+          <p className={aheadPages >= 0 ? "text-emerald-300" : "text-amber-200"}>{aheadPages >= 0 ? `On track${aheadPages > 1 ? ` · ${aheadPages.toFixed(1)} pages ahead` : ""}` : `${(-aheadPages).toFixed(1)} pages behind schedule`}</p>
         </div>
       </Panel>
 
@@ -78,7 +80,7 @@ export default function ProgressPage() {
         <Panel className="space-y-1">
           <Target className="size-5 text-gold" />
           <p className="text-xs text-muted-foreground">Daily goal</p>
-          <p className="font-display text-xl text-cream">{today && today.ayahCount ? `${pagesOf(today.ayahCount).toFixed(1)} pages` : "—"}</p>
+          <p className="font-display text-xl text-cream">{today && today.ayahCount ? `${pagesIn(meta, today.from, today.to).toFixed(1)} pages` : "—"}</p>
           <p className="text-[11px] text-muted-foreground">{today && today.ayahCount ? rangeLabel(meta, today.from, today.to) : "buffer day"}</p>
         </Panel>
         <Panel className="space-y-1">

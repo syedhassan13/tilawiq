@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { appToday, useStore } from "./store";
 import { useCore } from "./quran-client";
-import { completedSet, dayNoFor, behindAyahs, pagesOf } from "./planning";
+import { completedSet, dayNoFor, behindAyahs, behindPagesExact } from "./planning";
 import { currentStreak } from "./streak";
 
 /** Derived app state used by every screen: today's day number, completed-ayah flags, streak, how far behind. */
@@ -20,7 +20,8 @@ export function useApp() {
   const done = useMemo(() => (core ? completedSet(logs, core.meta.total) : null), [core, logs]);
   const doneCount = useMemo(() => (done ? done.reduce((a, b) => a + b, 0) : 0), [done]);
   const behind = useMemo(() => (plan && done ? behindAyahs(plan, done, dayIdx) : 0), [plan, done, dayIdx]);
+  const behindPages = useMemo(() => (core && plan && done ? behindPagesExact(core.meta, plan, done, dayIdx) : 0), [core, plan, done, dayIdx]);
   const streak = useMemo(() => currentStreak(new Set(logs.map((l) => l.date)), todayISO, settings.startDate), [logs, todayISO, settings.startDate]);
   const today = plan?.days[dayIdx - 1] ?? null;
-  return { core, plan, logs, settings, profile, todayISO, todayNo, dayIdx, done, doneCount, behind, behindPages: pagesOf(behind), streak, today, isDemo, started: todayNo >= 1, finished: todayNo > 30 };
+  return { core, plan, logs, settings, profile, todayISO, todayNo, dayIdx, done, doneCount, behind, behindPages, streak, today, isDemo, started: todayNo >= 1, finished: todayNo > 30 };
 }

@@ -1,9 +1,15 @@
 import type { DayCapacity, Granularity, Lang, Mode, PlanResult, Prefs, QuranWeights } from "./types";
 import { COMFORTABLE, allocate, finalizePlan, fmtHours, plan, planFromTargets, prefix, type PlanInput } from "./planner";
-import { atomMinutes, juzOf, juzRange, type QuranIndex } from "./quran";
+import { atomMinutes, juzOf, juzRange, pageWeights, type QuranIndex } from "./quran";
+
+function pagesOfAtoms(index: QuranIndex, atoms: ArrayLike<number>): number {
+  const w = pageWeights(index.meta);
+  let s = 0;
+  for (let i = 0; i < atoms.length; i++) s += w[atoms[i]];
+  return s;
+}
 
 export const MAX_DAILY_INCREASE = 0.25;
-const PAGES_PER_AYAH = 604 / 6236;
 
 export type OptionId = "spread" | "weekend_sprint" | "use_buffer" | "lighter_mode";
 
@@ -87,7 +93,7 @@ export function replan(input: ReplanInput): ReplanResult {
   const required = prefix(atoms, minutes)[atoms.length];
   const origSum = originalTargets.reduce((a, b) => a + b, 0);
   const behindMin = Math.max(0, required - origSum);
-  const behindPages = behindMin / Math.max(required, 1) * atoms.length * PAGES_PER_AYAH;
+  const behindPages = behindMin / Math.max(required, 1) * pagesOfAtoms(index, atoms);
   const hasBuffer = days.some((d) => d.isBuffer);
   const options: CatchUpOption[] = [];
   const add = (id: OptionId, title: string, summary: string, p: PlanResult, facts: CatchUpOption["facts"]) => {

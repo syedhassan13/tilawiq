@@ -1,3 +1,4 @@
+import { pageWeights } from "./engine/quran";
 import { DEFAULT_PREFS, RAMADAN_DAYS, atomMinutes, capacities, dayInputs, diffDays, makeIndex, plan, replan, type DayCapacity, type PlanResult, type PlannedDay, type QuranIndex, type QuranMeta, type QuranWeights, type ReplanResult, type CatchUpOption } from "./engine";
 import { cityById, prayerMinutes } from "./prayer";
 import type { DataSnapshot, Profile, ProgressLog, Settings, StoredPlan } from "./app-types";
@@ -131,3 +132,14 @@ export function behindAyahs(plan: StoredPlan, done: Uint8Array, todayNo: number)
 
 export const AYAHS_PER_PAGE = 6236 / 604;
 export const pagesOf = (ayahs: number) => ayahs / AYAHS_PER_PAGE;
+
+/** Exact pages still unread from days before today. */
+export function behindPagesExact(meta: QuranMeta, plan: StoredPlan, done: Uint8Array, todayNo: number): number {
+  const w = pageWeights(meta);
+  let s = 0;
+  for (const d of plan.days) {
+    if (d.dayNo >= todayNo || d.ayahCount === 0) continue;
+    for (let i = d.from; i <= d.to; i++) if (!done[i]) s += w[i];
+  }
+  return s;
+}
