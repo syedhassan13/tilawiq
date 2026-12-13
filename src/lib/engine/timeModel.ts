@@ -1,4 +1,4 @@
-import type { DayCapacity, DayInput, Prefs, SlotKind, TimeBlock, Window } from "./types";
+import type { AnchorName, DayCapacity, DayInput, Prefs, ReadingPref, SlotKind, TimeBlock, Window } from "./types";
 
 const DAY = 1440;
 interface Iv {
@@ -12,6 +12,7 @@ const QUALITY: Record<SlotKind, number> = {
   after_taraweeh: 0.6,
   gap: 0.5,
   night: 0.5,
+  preferred: 1.0,
 };
 
 /** A block that wraps midnight becomes two intervals on the same day (routines repeat daily). */
@@ -67,6 +68,58 @@ export function anchorBusy(day: DayInput, prefs: Prefs): Iv[] {
   return ivs;
 }
 
+/** Clock minute of an anchor on a given day. */
+export function anchorMinute(day: DayInput, prefs: Prefs, a: AnchorName): number {
+  const p = day.prayers;
+  switch (a) {
+    case "sehri":
+      return p.fajr - prefs.sehriLead;
+    case "taraweeh":
+      return prefs.taraweeh ? p.isha + prefs.taraweehOffset + prefs.taraweehDuration : p.isha + prefs.prayerBuffer;
+    default:
+      return p[a];
+  }
+}
+
+/** The concrete [start, end) of a reading preference on a day (clamped to the day). */
+export function resolveReadingPref(day: DayInput, prefs: Prefs, r: ReadingPref): Iv {
+  let s: number;
+  if (r.when === "exact") s = r.at;
+  else {
+    const t = anchorMinute(day, prefs, r.anchor ?? "fajr");
+    s = r.when === "after" ? t + r.at : t - r.at - r.minutes;
+  }
+  return { s: Math.max(0, s), e: Math.min(DAY, s + r.minutes) };
+}
+
+/** Cut windows at the edges of the person's preferred reading times; the parts inside become "preferred" windows. */
+function applyReadingPrefs(ws: Window[], prefIvs: Iv[]): Window[] {
+  const pref = union(prefIvs);
+  if (!pref.length) return ws;
+  const out: Window[] = [];
+  for (const w of ws) {
+    let cur = w.start;
+    for (const p of pref) {
+      if (p.e <= cur) continue;
+      if (p.s >= w.end) break;
+      if (p.s > cur) out.push({ ...w, start: cur, end: p.s });
+      const s = Math.max(cur, p.s);
+      const e = Math.min(w.end, p.e);
+      out.push({ start: s, end: e, quality: QUALITY.preferred, kind: "preferred" });
+      cur = e;
+    }
+    if (cur < w.end) out.push({ ...w, start: cur, end: w.end });
+  }
+  out.sort((a, b) => a.start - b.start);
+  const merged: Window[] = [];
+  for (const w of out) {
+    const last = merged[merged.length - 1];
+    if (last && last.end === w.start && last.kind === w.kind) last.end = w.end;
+    else merged.push({ ...w });
+  }
+  return merged;
+}
+
 /** Free reading windows for one day, split at the zone anchors and scored by quality. */
 export function buildWindows(day: DayInput, prefs: Prefs): Window[] {
   const p = day.prayers;
@@ -105,7 +158,8 @@ export function buildWindows(day: DayInput, prefs: Prefs): Window[] {
     if (last && last.end === w.start && last.kind === w.kind) last.end = w.end;
     else merged.push({ ...w });
   }
-  return merged.filter((w) => w.end - w.start >= prefs.minSession);
+  const prefIvs = (prefs.readingPrefs ?? []).map((r) => resolveReadingPref(day, prefs, r));
+  return applyReadingPrefs(merged, prefIvs).filter((w) => w.end - w.start >= prefs.minSession);
 }
 
 export const windowCapacity = (ws: Window[], focus: number, share = 1) => ws.reduce((s, w) => s + (w.end - w.start) * w.quality * focus, 0) * share;

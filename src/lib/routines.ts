@@ -4,15 +4,16 @@ const h = (hh: number, mm = 0) => hh * 60 + mm;
 let n = 0;
 const blk = (type: BlockType, start: number, end: number, label?: string): TimeBlock => ({ id: `b${++n}`, type, start, end, label });
 
-export const BLOCK_META: Record<BlockType, { label: string; color: string }> = {
-  sleep: { label: "Sleep", color: "var(--lapis-deep)" },
-  work: { label: "Work", color: "var(--lapis)" },
-  uni: { label: "Class", color: "var(--lapis-soft)" },
-  commute: { label: "Commute", color: "var(--locked)" },
-  meal: { label: "Meal", color: "var(--gold-wash)" },
-  family: { label: "Family", color: "var(--gold-line)" },
-  business: { label: "Business", color: "var(--gold)" },
-  custom: { label: "Busy", color: "var(--ink-muted)" },
+export const BLOCK_META: Record<BlockType, { label: string; color: string; hint: string }> = {
+  sleep: { label: "Sleep", color: "var(--lapis-deep)", hint: "e.g. Night sleep, nap" },
+  work: { label: "Work", color: "var(--lapis)", hint: "e.g. Office, shift" },
+  uni: { label: "Class", color: "var(--lapis-soft)", hint: "e.g. Classes, tuition" },
+  commute: { label: "Commute", color: "var(--locked)", hint: "e.g. Bus, drive" },
+  meal: { label: "Meal", color: "var(--gold-wash)", hint: "e.g. Lunch, dinner" },
+  family: { label: "Family", color: "var(--gold-line)", hint: "e.g. Family time, visiting" },
+  business: { label: "Business", color: "var(--gold)", hint: "e.g. Shop open" },
+  busy: { label: "Busy", color: "var(--ink-muted)", hint: "e.g. Errands, meeting" },
+  custom: { label: "Custom", color: "var(--vermillion)", hint: "Name it, e.g. Gym, Quran class" },
 };
 
 const WEEKDAYS = [1, 2, 3, 4, 5];

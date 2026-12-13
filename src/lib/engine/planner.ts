@@ -133,7 +133,7 @@ function chunkWindows(ws: Window[], maxSession: number): Window[] {
 }
 
 export function packSessions(windows: Window[], readingMin: number, prefs: Prefs): { sessions: Omit<PlannedSession, "from" | "to">[]; overflow: number } {
-  const chunks = chunkWindows(windows, prefs.maxSession).sort((a, b) => b.quality - a.quality || a.start - b.start);
+  const chunks = chunkWindows(windows, prefs.maxSession).sort((a, b) => b.quality - a.quality || Number(b.kind === "preferred") - Number(a.kind === "preferred") || a.start - b.start);
   let remaining = readingMin;
   const chosen: Omit<PlannedSession, "from" | "to">[] = [];
   for (const c of chunks) {
