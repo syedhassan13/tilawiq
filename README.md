@@ -1,5 +1,10 @@
 # Tilawiq — Your Quran, Your Routine, Your Journey.
 
+[![CI](https://github.com/syedhassan13/tilawiq/actions/workflows/ci.yml/badge.svg)](https://github.com/syedhassan13/tilawiq/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-D4A24C.svg)](LICENSE)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-052E25)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-0B3B2E)
+
 An AI-assisted Ramadan Quran-completion planner. Tilawiq fits a full khatm into your *real* routine
 (Sehri, sleep, work/class, five prayers, Taraweeh), tells you exactly what to read and when, and **re-plans
 automatically** when you miss a target or the day is disrupted — while still finishing by day 30.
@@ -92,6 +97,11 @@ Use **Demo: skip to the next day** on Today to show a missed day triggering the 
 
 Madani-mushaf page-image layout, audio recitation, Google Calendar sync, chat re-planning (premium flag + stub only),
 real billing. See `DECISIONS.md` §2.10.
+
+## Contributing, security and licences
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Code is MIT ([LICENSE](LICENSE)); the bundled Quran text and
+translations keep their own terms ([NOTICE.md](NOTICE.md)).
 
 ## Credits
 
