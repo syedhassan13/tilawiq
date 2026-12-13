@@ -38,7 +38,7 @@ export default function RoutinesPage() {
   }, [routines, settings, profile]);
 
   return (
-    <div className="rise space-y-4 pb-4">
+    <div className="tq-stagger space-y-4 pb-4">
       <header>
         <h1 className="font-display text-[27px] leading-[1.1] text-ink">Routines</h1>
         <p className="text-sm text-ink-muted">Create as many as you need and reuse them. Each weekday uses the first routine that lists it.</p>

@@ -94,7 +94,7 @@ export default function SettingsPage() {
   if (!plan || !core) return null;
 
   return (
-    <div className="rise space-y-3 pb-4">
+    <div className="tq-stagger space-y-3 pb-4">
       <header>
         <h1 className="font-display text-[27px] leading-[1.1] text-ink">{t("settings")}</h1>
       </header>

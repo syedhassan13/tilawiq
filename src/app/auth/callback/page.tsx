@@ -41,7 +41,7 @@ function Callback() {
           <Link href="/login" className="text-vermillion underline underline-offset-2">Back to sign in</Link>
         </div>
       ) : (
-        <div className="flex animate-pulse flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-3">
           <LogoMark size={64} />
           <p className="text-sm text-ink-muted">Signing you in…</p>
         </div>

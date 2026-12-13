@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Wordmark } from "@/components/logo";
+import { Star } from "@/components/ornaments";
 import { Chip, Field, NativeSelect, TextInput } from "@/components/form";
 import { AiRoutineImport } from "@/components/ai-routine-import";
 import { RoutineEditor, Timeline } from "@/components/routine-editor";
@@ -90,15 +91,26 @@ export default function Onboarding() {
         </div>
         <ol className="mb-5 flex gap-1.5" aria-label="Progress">
           {STEPS.map((s, i) => (
-            <li key={s} className="flex-1">
-              <div className={`h-1.5 rounded-[1px] ${i <= step ? "bg-gold" : "bg-track"}`} />
-              <p className={`mt-1 text-[11px] ${i === step ? "text-gold-text" : "text-ink-muted"}`}>{s}</p>
+            <li key={s} className="flex flex-1 flex-col items-center gap-1" aria-current={i === step ? "step" : undefined}>
+              {/* keyed by active state so only the newly active star pops; finished stars stay still */}
+              <Star
+                key={i === step ? `on-${i}` : `off-${i}`}
+                size={26}
+                fill={i === step ? "var(--lapis)" : i < step ? "var(--gold)" : "none"}
+                stroke={i === step ? "var(--gold-line)" : i < step ? "var(--gold)" : "var(--locked)"}
+                strokeWidth={i <= step ? 3 : 2.5}
+                className={i === step ? "tq-pop" : undefined}
+                style={i === step ? ({ "--d": "0s", animationDuration: ".6s" } as React.CSSProperties) : undefined}
+              >
+                <span className={`text-[10px] font-semibold leading-none ${i === step ? "text-on-lapis" : i < step ? "text-ink" : "text-ink-muted"}`}>{i + 1}</span>
+              </Star>
+              <p className={`text-[11px] ${i === step ? "font-semibold text-lapis" : "text-ink-muted"}`}>{s}</p>
             </li>
           ))}
         </ol>
 
         {step === 0 && (
-          <div className="rise space-y-4">
+          <div className="tq-stagger space-y-4">
             <h1 className="font-display text-[27px] leading-[1.1] text-ink">Let&apos;s plan your Khatm</h1>
             <p className="text-sm text-ink-muted">Prayer times are calculated on your device (Karachi method, Hanafi Asr by default). Nothing here needs an account.</p>
             <Field label="Your first name (optional)">
@@ -123,7 +135,7 @@ export default function Onboarding() {
         )}
 
         {step === 1 && (
-          <div className="rise space-y-4">
+          <div className="tq-stagger space-y-4">
             <h1 className="font-display text-[27px] leading-[1.1] text-ink">What is your goal?</h1>
             <div className="space-y-2.5">
               {MODES.map((m) => (
@@ -168,7 +180,7 @@ export default function Onboarding() {
         {step === 2 && <PaceStep speed={speed} setSpeed={setSpeed} share={share} setShare={setShare} taraweeh={taraweeh} setTaraweeh={setTaraweeh} taraweehDur={taraweehDur} setTaraweehDur={setTaraweehDur} />}
 
         {step === 3 && (
-          <div className="rise space-y-4">
+          <div className="tq-stagger space-y-4">
             <h1 className="font-display text-[27px] leading-[1.1] text-ink">Your daily routine</h1>
             <p className="text-sm text-ink-muted">Add every routine you live by. Tilawiq picks the right one for each weekday.</p>
             <Panel>
@@ -205,7 +217,7 @@ export default function Onboarding() {
         )}
 
         {step === 4 && draft && (
-          <div className="rise space-y-4">
+          <div className="tq-stagger space-y-4">
             <h1 className="font-display text-[27px] leading-[1.1] text-ink">Does it fit?</h1>
             <Panel>
               <div className="mb-3 flex items-center justify-between">
@@ -288,7 +300,7 @@ function PaceStep(p: { speed: number; setSpeed: (n: number) => void; share: numb
   const [secs, setSecs] = useState<number | null>(null);
   const label = p.speed <= 0.8 ? "Fast reader" : p.speed >= 1.25 ? "Careful reader" : "Medium reader";
   return (
-    <div className="rise space-y-4">
+    <div className="tq-stagger space-y-4">
       <h1 className="font-display text-[27px] leading-[1.1] text-ink">Your reading pace</h1>
       <div className="flex gap-2">
         {(["fast", "medium", "slow"] as const).map((k) => (

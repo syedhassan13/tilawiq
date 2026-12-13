@@ -50,7 +50,10 @@ export function BottomNav() {
             return (
               <li key="read" className="flex justify-center">
                 <Link href="/reader" aria-label={t("reader")} className="relative -mt-[26px] block size-[58px] !text-gold-bright">
-                  <Star size={58} fill="var(--lapis)" stroke="var(--gold-line)" strokeWidth={2.5} />
+                  <svg aria-hidden="true" width="74" height="74" viewBox="-50 -50 100 100" className="pointer-events-none absolute -start-2 -top-2">
+                    <circle r="46" fill="none" strokeWidth="1.2" strokeDasharray="2 5" className="tq-svg tq-loop" style={{ stroke: "var(--gold)", animation: "tq-spin 24s linear infinite" }} />
+                  </svg>
+                  <Star size={58} fill="var(--lapis)" stroke="var(--gold-line)" strokeWidth={2.5} svgClass="tq-loop" svgStyle={{ animation: "tq-breathe 4s ease-in-out infinite" }} />
                   <span className="absolute inset-0 grid place-items-center">
                     <BookGlyph />
                   </span>
