@@ -17,7 +17,13 @@ export const metadata: Metadata = {
     "Tilawiq is an AI planner that fits a full Quran completion into your real Ramadan routine and re-plans automatically whenever life gets in the way.",
   applicationName: "Tilawiq",
   appleWebApp: { capable: true, title: "Tilawiq", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-180.png" },
+  icons: {
+    icon: [
+      { url: "/brand/tilawiq-favicon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/icons/icon-180.png",
+  },
 };
 
 export const viewport: Viewport = {
