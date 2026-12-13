@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarDays, Cloud, LogOut, Minus, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { Bell, CalendarDays, Check, Cloud, CloudOff, Loader2, LogOut, Minus, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import type { Session } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -17,7 +16,7 @@ import { addDays, type Granularity, type Mode } from "@/lib/engine";
 import { loadDemo, rebuildPlan, signOutLocal } from "@/lib/actions";
 import { buildICS, downloadText } from "@/lib/ics";
 import { getSupabase } from "@/lib/supabase/client";
-import { pullFromCloud, pushToCloud } from "@/lib/sync";
+import { signOutCloud, syncNow, useCloud } from "@/lib/cloud";
 import { isIOS, isStandalone, showLocalNotification, subscribePush, syncServerReminders } from "@/lib/reminders";
 import { useT } from "@/lib/i18n";
 
@@ -32,18 +31,9 @@ export default function SettingsPage() {
   const reminders = useStore((s) => s.reminders);
   const [dirty, setDirty] = useState(false);
   const sb = getSupabase();
-  const [session, setSession] = useState<Session | null>(null);
-  const [email, setEmail] = useState("");
-  const [pw, setPw] = useState("");
+  const cloud = useCloud();
   const [busy, setBusy] = useState(false);
   const premiumFlag = process.env.NEXT_PUBLIC_PREMIUM_ENABLED === "true";
-
-  useEffect(() => {
-    if (!sb) return;
-    sb.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
-  }, [sb]);
 
   const upProfile = (p: Partial<typeof profile>, rebuild = false) => { set({ profile: { ...profile, ...p } }); if (rebuild) setDirty(true); };
   const upSettings = (p: Partial<typeof settings>, rebuild = true) => { set({ settings: { ...settings, ...p } }); if (rebuild) setDirty(true); };
@@ -63,7 +53,7 @@ export default function SettingsPage() {
       await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json", ...(data.session ? { authorization: `Bearer ${data.session.access_token}` } : {}) }, body: JSON.stringify({ subscription: sub }) });
       set({ reminders: { ...reminders, enabled: true } });
       localStorage.setItem("tilawiq-push-sub", JSON.stringify(sub));
-      if (sb && plan && core && session) await syncServerReminders(sb, plan, core.meta, app.dayIdx, reminders.leadMin);
+      if (sb && plan && core && data.session) await syncServerReminders(sb, plan, core.meta, app.dayIdx, reminders.leadMin);
       toast.success("Reminders are on");
     } catch (e) {
       // in-app reminders still work when only the Notification permission is granted
@@ -85,38 +75,20 @@ export default function SettingsPage() {
     toast.error("Turn reminders on first (or use the calendar export).");
   }
 
-  async function auth(mode: "in" | "up") {
-    if (!sb) return;
+  async function doSyncNow() {
     setBusy(true);
-    try {
-      const r = mode === "in" ? await sb.auth.signInWithPassword({ email, password: pw }) : await sb.auth.signUp({ email, password: pw });
-      if (r.error) throw r.error;
-      if (!r.data.session) { toast("Check your email to confirm your account, then sign in."); return; }
-      const has = await pullFromCloud(sb).catch(() => false);
-      if (!has) {
-        if (email.toLowerCase() === "demo@tilawiq.app") loadDemo();
-        if (useStore.getState().onboarded) await pushToCloud(sb);
-      }
-      toast.success(has ? "Signed in — your plan was restored" : "Signed in");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    await syncNow();
+    setBusy(false);
+    if (useCloud.getState().status === "synced") toast.success("Saved to your account");
+    else toast.error(useCloud.getState().error ?? "Could not sync — will retry");
   }
 
-  async function sync(dir: "up" | "down") {
-    if (!sb) return;
+  async function doSignOut() {
+    if (!confirm("Sign out? Your plan stays safe on your account, and this device's copy is cleared.")) return;
     setBusy(true);
-    try {
-      if (dir === "up") await pushToCloud(sb);
-      else if (!(await pullFromCloud(sb))) toast("No saved plan on your account yet");
-      toast.success(dir === "up" ? "Saved to your account" : "Restored from your account");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    await signOutCloud();
+    setBusy(false);
+    router.push("/");
   }
 
   if (!plan || !core) return null;
@@ -232,24 +204,25 @@ export default function SettingsPage() {
       <SectionTitle>Account</SectionTitle>
       <Panel className="space-y-3">
         {!sb ? (
-          <p className="text-sm text-muted-foreground"><Cloud className="me-1 inline size-4" /> Cloud sync is off on this deployment (no Supabase keys). Everything is saved on this device.</p>
-        ) : session ? (
+          <p className="text-sm text-muted-foreground"><Cloud className="me-1 inline size-4" /> Accounts are not enabled on this deployment. Everything is saved on this device.</p>
+        ) : cloud.userId ? (
           <>
-            <p className="text-sm text-cream">Signed in as <b>{session.user.email}</b></p>
+            <p className="text-sm text-cream">Signed in as <b>{cloud.email}</b></p>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+              {cloud.status === "syncing" ? <><Loader2 className="size-3.5 animate-spin" /> Saving…</> : cloud.status === "synced" ? <><Check className="size-3.5 text-emerald-300" /> All changes saved{cloud.lastSync ? ` · ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</> : <><CloudOff className="size-3.5 text-amber-300" /> {cloud.status === "offline" ? "Offline — will save when you are back online" : "Could not save — retrying"}</>}
+            </p>
+            {profile.tier === "free" && useStore.getState().isDemo && <p className="text-xs text-amber-200">Demo data is not saved to accounts.</p>}
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" disabled={busy} onClick={() => sync("up")}>Save to account</Button>
-              <Button variant="outline" disabled={busy} onClick={() => sync("down")}>Restore</Button>
+              <Button variant="outline" disabled={busy} onClick={doSyncNow}>Save now</Button>
+              <Button variant="outline" disabled={busy} onClick={doSignOut}><LogOut className="me-1 size-4" /> Sign out</Button>
             </div>
-            <Button variant="ghost" className="w-full text-muted-foreground" onClick={async () => { await sb.auth.signOut(); toast("Signed out"); }}><LogOut className="me-1 size-4" /> Sign out</Button>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">Optional: sign in to keep your plan across devices and get server-sent reminders.</p>
-            <TextInput type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-            <TextInput type="password" placeholder="Password (min 6)" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+            <p className="text-sm text-muted-foreground">Create a free account to keep your plan across devices and never lose your progress.</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button disabled={busy || !email || pw.length < 6} onClick={() => auth("in")}>Sign in</Button>
-              <Button variant="outline" disabled={busy || !email || pw.length < 6} onClick={() => auth("up")}>Create account</Button>
+              <Link href="/login?mode=up"><Button className="w-full">Create account</Button></Link>
+              <Link href="/login"><Button variant="outline" className="w-full">Sign in</Button></Link>
             </div>
           </>
         )}

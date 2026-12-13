@@ -16,6 +16,7 @@ import { dayStatus } from "@/lib/planning";
 import { fmtClock, fmtDur, paraRukuLabel, rangeLabel } from "@/lib/describe";
 import { fmtHours } from "@/lib/engine";
 import { useStore } from "@/lib/store";
+import { SaveAccountBanner } from "@/components/save-account-banner";
 
 export default function TodayPage() {
   const app = useApp();
@@ -48,6 +49,8 @@ export default function TodayPage() {
           {app.isDemo && <Pill>demo account</Pill>}
         </div>
       </header>
+
+      <SaveAccountBanner />
 
       {behindMsg && (
         <button type="button" onClick={() => setCatchUp(true)} className="pulse-gold flex w-full items-center gap-3 rounded-2xl border border-gold/60 bg-gold/10 p-3.5 text-start">
