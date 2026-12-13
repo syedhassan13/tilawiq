@@ -6,6 +6,8 @@ import { useState } from "react";
 import { ArrowRight, CalendarClock, Sparkles, WifiOff, Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
+import { supabaseConfigured } from "@/lib/supabase/client";
+import { useCloud } from "@/lib/cloud";
 import { loadDemo } from "@/lib/actions";
 import { useT } from "@/lib/i18n";
 
@@ -14,6 +16,7 @@ export default function Landing() {
   const onboarded = useStore((s) => s.onboarded);
   const name = useStore((s) => s.profile.name);
   const t = useT();
+  const signedIn = useCloud((c) => !!c.userId);
   const [busy, setBusy] = useState(false);
 
   const demo = () => {
@@ -49,6 +52,9 @@ export default function Landing() {
               {onboarded ? "Start a new plan" : t("get_started")}
             </Button>
           </Link>
+          {supabaseConfigured && !signedIn && (
+            <Link href="/login" className="text-sm text-gold underline underline-offset-4">Already have an account? Sign in</Link>
+          )}
           <p className="text-xs text-muted-foreground">The demo is a pre-loaded student on Day 12 who is a little behind — tap through the catch-up flow.</p>
         </div>
 
