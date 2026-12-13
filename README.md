@@ -9,6 +9,8 @@ automatically** when you miss a target or the day is disrupted — while still f
 - **Local-first:** all data is on the device; Supabase sign-in / sync is optional.
 - English, اردو (Nastaliq, RTL) and Roman-Urdu input.
 
+**Live demo:** https://tilawiq.vercel.app (tap “Try the demo”)
+
 ## Quick start
 
 ```bash
