@@ -1,6 +1,16 @@
 {
   "name": "tilawiq",
   "version": "0.1.0",
+  "description": "AI-assisted Ramadan Quran completion planner",
+  "license": "MIT",
+  "homepage": "https://tilawiq.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syedhassan13/tilawiq.git"
+  },
+  "bugs": {
+    "url": "https://github.com/syedhassan13/tilawiq/issues"
+  },
   "private": true,
   "scripts": {
     "dev": "next dev",
