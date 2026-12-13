@@ -7,9 +7,17 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display), Georgia, serif;
+  --font-arabic: var(--font-quran), "Amiri Quran", serif;
+  --font-urdu: var(--font-nastaliq), "Noto Nastaliq Urdu", serif;
+  --color-gold: #D4A24C;
+  --color-gold-soft: #E7C27E;
+  --color-cream: #F5EBD3;
+  --color-forest: #052E25;
+  --color-forest-2: #0B3B2E;
+  --color-forest-3: #134A3B;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,83 +56,99 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+:root {
+  /* Tilawiq brand: deep green #052E25 -> #0B3B2E, gold #D4A24C, cream #F5EBD3 */
+  --background: #052E25;
+  --foreground: #F5EBD3;
+  --card: #0B3B2E;
+  --card-foreground: #F5EBD3;
+  --popover: #0B3B2E;
+  --popover-foreground: #F5EBD3;
+  --primary: #D4A24C;
+  --primary-foreground: #052E25;
+  --secondary: #134A3B;
+  --secondary-foreground: #F5EBD3;
+  --muted: #0F4033;
+  --muted-foreground: #B9C9BC;
+  --accent: #134A3B;
+  --accent-foreground: #F5EBD3;
+  --destructive: #E5736B;
+  --border: rgba(212, 162, 76, 0.22);
+  --input: rgba(245, 235, 211, 0.18);
+  --ring: #D4A24C;
+  --chart-1: #D4A24C;
+  --chart-2: #E7C27E;
+  --chart-3: #7FB89E;
+  --chart-4: #B9C9BC;
+  --chart-5: #134A3B;
+  --radius: 0.9rem;
+  --sidebar: #0B3B2E;
+  --sidebar-foreground: #F5EBD3;
+  --sidebar-primary: #D4A24C;
+  --sidebar-primary-foreground: #052E25;
+  --sidebar-accent: #134A3B;
+  --sidebar-accent-foreground: #F5EBD3;
+  --sidebar-border: rgba(212, 162, 76, 0.22);
+  --sidebar-ring: #D4A24C;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
   }
+  body {
+    @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(1200px 500px at 50% -10%, rgba(212, 162, 76, 0.12), transparent 60%),
+      linear-gradient(180deg, #052E25 0%, #0B3B2E 100%);
+    background-attachment: fixed;
+    min-height: 100dvh;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-heading);
+    letter-spacing: 0.01em;
+  }
+  [dir="rtl"] { text-align: right; }
 }
+
+/* Scripts */
+.arabic {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  line-height: 2.3;
+  font-feature-settings: "liga" 1, "calt" 1;
+}
+.urdu {
+  font-family: var(--font-urdu);
+  direction: rtl;
+  line-height: 2.5;
+}
+/* Cream "paper" surface used by the reader */
+.paper {
+  background: #F5EBD3;
+  color: #0b2a21;
+  border: 1px solid rgba(212, 162, 76, 0.5);
+}
+.paper .muted { color: #4a5b52; }
+
+/* Brand utilities */
+.gold-text { color: var(--color-gold); }
+.card-glow { box-shadow: 0 0 0 1px rgba(212,162,76,0.18), 0 10px 30px -12px rgba(0,0,0,0.5); }
+.pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem); }
+.mb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.arch-bg {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(212,162,76,0.18) 0%, transparent 55%),
+    linear-gradient(180deg, #052E25, #0B3B2E);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .35s ease both; }
+@keyframes glow-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(212,162,76,.45);} 50% { box-shadow: 0 0 0 10px rgba(212,162,76,0);} }
+.pulse-gold { animation: glow-pulse 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rise, .pulse-gold { animation: none; } }
