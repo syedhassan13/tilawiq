@@ -90,7 +90,7 @@ export function checkParse(d: RoutineParse, text: string): CheckResult {
 
 /** The first JSON object in a model's reply (models sometimes wrap it in text or ``` fences). */
 export function extractJson(reply: string): unknown {
-  const s = reply.replace(/```(?:json)?/gi, "");
+  const s = reply.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/```(?:json)?/gi, "");
   const a = s.indexOf("{");
   const b = s.lastIndexOf("}");
   if (a < 0 || b <= a) return null;

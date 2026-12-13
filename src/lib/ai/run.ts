@@ -28,6 +28,7 @@ async function askJson<T>(p: Provider, schema: ZodType<T>, system: string, promp
         system,
         prompt: attempt === 0 ? prompt : `${prompt}\n\nYour previous answer was not valid. Reply with ONLY the JSON object.`,
         temperature: 0,
+        providerOptions: p.options,
         maxRetries: 0,
         timeout: TIMEOUT_MS,
       });

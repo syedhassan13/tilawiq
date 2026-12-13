@@ -75,7 +75,7 @@ describe("without a Groq key", () => {
     process.env.GROQ_API_KEY = "test";
     const labels = providerChain("free").map((p) => `${p.name}:${p.label}`);
     expect(labels[0]).toBe("groq:openai/gpt-oss-120b");
-    expect(labels).toContain("groq:llama-3.3-70b-versatile");
+    expect(labels).toContain("groq:qwen/qwen3.8-27b");
     expect(labels.some((l) => /gemini/i.test(l))).toBe(false);
     delete process.env.GROQ_API_KEY;
   });

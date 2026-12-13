@@ -34,7 +34,7 @@ Everything works with **no keys at all** (rule-based routine parser, local stora
 
 | Variable | Purpose |
 |---|---|
-| `GROQ_API_KEY`, `GROQ_MODEL` | Free LLM on Groq (default `openai/gpt-oss-120b`, then `gpt-oss-20b`, then `llama-3.3-70b-versatile`) for routine text → JSON and explaining catch-up options. Used for every user, free or not |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Free LLM on Groq (default `openai/gpt-oss-120b`, then `gpt-oss-20b`, then `qwen/qwen3.8-27b`) for routine text → JSON and explaining catch-up options. Used for every user, free or not |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Fallback LLM (default `openai/gpt-oss-20b`) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional sign-in + cloud sync |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only.** Push cron route + `npm run seed:demo` |
