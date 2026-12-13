@@ -1,6 +1,6 @@
 import type { Granularity, Mode, PlannedDay, Prefs, Routine, LoadStatus } from "./engine/types";
 import type { DayOverride } from "./engine/calendar";
-import type { PrayerAdjust } from "./prayer";
+import type { CalcMethod, City, MadhabId, PrayerAdjust } from "./prayer";
 
 export type UiLang = "en" | "ur";
 export type Mushaf = "madani" | "indopak";
@@ -8,12 +8,14 @@ export type Mushaf = "madani" | "indopak";
 export interface Profile {
   name: string;
   cityId: string;
+  /** City picked from the world list (older saves only have cityId). */
+  city?: City | null;
   /** UI language (Urdu is RTL). */
   uiLang: UiLang;
   /** Translation language used by the reader and for time estimates. */
   transLang: UiLang;
-  method: "Karachi" | "MuslimWorldLeague" | "UmmAlQura" | "Egyptian" | "NorthAmerica" | "Dubai";
-  madhab: "Hanafi" | "Shafi";
+  method: CalcMethod;
+  madhab: MadhabId;
   adjust: PrayerAdjust;
   mushaf: Mushaf;
   tafsirId: string;
