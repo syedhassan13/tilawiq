@@ -3,7 +3,7 @@ import { useStore } from "./store";
 
 type Dict = Record<string, string>;
 const en: Dict = {
-  today: "Today", plan: "Plan", reader: "Reader", progress: "Progress", more: "More",
+  today: "Today", plan: "Plan", reader: "Reader", progress: "Progress", more: "More", namaz: "Namaz", routine: "Routine",
   next_session: "Next session", start_reading: "Start reading", read_in_mushaf: "I read in my Mushaf",
   today_target: "Today's target", pages: "pages", min: "min", day: "Day", of30: "of 30",
   behind: "You're behind", catch_up: "Catch up", busy_day: "Busy day?", streak: "Streak", days: "days",
@@ -13,7 +13,7 @@ const en: Dict = {
   reminders: "Reminders", export_cal: "Add to calendar (.ics)", language: "Language", welcome: "As-salamu alaykum",
 };
 const ur: Dict = {
-  today: "آج", plan: "منصوبہ", reader: "قرآن", progress: "پیش رفت", more: "مزید",
+  today: "آج", plan: "منصوبہ", reader: "قرآن", progress: "پیش رفت", more: "مزید", namaz: "نماز", routine: "معمول",
   next_session: "اگلی نشست", start_reading: "تلاوت شروع کریں", read_in_mushaf: "میں نے اپنے مصحف سے پڑھا",
   today_target: "آج کا ہدف", pages: "صفحات", min: "منٹ", day: "دن", of30: "از ۳۰",
   behind: "آپ پیچھے ہیں", catch_up: "پورا کریں", busy_day: "مصروف دن؟", streak: "تسلسل", days: "دن",

@@ -15,6 +15,8 @@ import { feasibilitySuggestions, fmtHours, type PlannedDay } from "@/lib/engine"
 import { fmtClock, fmtDur, paraRukuLabel, rangeLabel } from "@/lib/describe";
 import { useStore } from "@/lib/store";
 import { buildICS, downloadText } from "@/lib/ics";
+import { downloadPlanPdf } from "@/lib/pdf";
+import { useTimesCtx } from "@/lib/use-times";
 
 /** How each day's star is drawn. `tone` is the number colour. */
 function starStyle(status: DayStatus, isToday: boolean, isBuffer: boolean) {
@@ -35,6 +37,9 @@ export default function PlanPage() {
   const settings = useStore((s) => s.settings);
   const [sel, setSel] = useState<PlannedDay | null>(null);
   const mo = useMotion();
+  const times = useTimesCtx();
+  const routines = useStore((s) => s.routines);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const { core, plan, done } = app;
 
   const suggestions = useMemo(() => {
@@ -184,7 +189,7 @@ export default function PlanPage() {
                 <button type="button" onClick={() => setSel(d)} className="flex min-h-[60px] w-full items-center gap-3 text-start">
                   <span className={`w-[34px] font-display text-xl font-semibold ${numInk}`}>{d.dayNo}</span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-[15px] font-semibold text-ink">{rangeLabel(meta, d.from, d.to)}</span>
+                    <span className="text-[15px] leading-snug font-semibold text-ink">{rangeLabel(meta, d.from, d.to)}</span>
                     <span className="text-xs text-ink-muted">{pagesIn(meta, d.from, d.to).toFixed(1)} pages · {fmtDur(d.minutes)} · {d.sessions.length} sitting{d.sessions.length === 1 ? "" : "s"}</span>
                   </span>
                   {tag && <span className={`eyebrow !text-[11px] !tracking-[1px] ${tagInk}`}>{tag}</span>}
@@ -204,10 +209,13 @@ export default function PlanPage() {
         </ul>
       </section>
 
-      <div className="flex gap-2">
-        <Link href="/routines" className="flex-1 !no-underline"><Button variant="outline" className="h-[46px] w-full text-sm">Edit routines</Button></Link>
-        <Button variant="outline" className="h-[46px] flex-1 text-sm" onClick={() => { downloadText("tilawiq-ramadan.ics", buildICS({ plan, meta, fromDay: 1, leadMin: 10 })); toast.success("Calendar file downloaded"); }}>
-          Add to calendar
+      <div className="grid grid-cols-2 gap-2">
+        <Link href="/routines" className="!no-underline"><Button variant="outline" className="h-[46px] w-full text-sm">My week &amp; routines</Button></Link>
+        <Button variant="outline" className="h-[46px] text-sm" disabled={pdfBusy} onClick={async () => { setPdfBusy(true); try { await downloadPlanPdf({ name: app.profile.name || undefined, times, prefs: settings.prefs, routines, plan, meta }); toast.success("PDF saved to your downloads"); } catch { toast.error("Could not make the PDF"); } finally { setPdfBusy(false); } }}>
+          {pdfBusy ? "Making PDF…" : "Download PDF"}
+        </Button>
+        <Button variant="outline" className="col-span-2 h-[46px] text-sm" onClick={() => { downloadText("tilawiq-ramadan.ics", buildICS({ plan, meta, fromDay: 1, leadMin: 10 })); toast.success("Calendar file downloaded"); }}>
+          Add every sitting to my calendar
         </Button>
       </div>
 

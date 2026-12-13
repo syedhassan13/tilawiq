@@ -13,14 +13,23 @@ import { RoutineEditor, Timeline } from "@/components/routine-editor";
 import { LoadMeter, Panel, Tag } from "@/components/ui-kit";
 import { DEFAULT_PREFS, SPEED_PRESETS, feasibilitySuggestions, speedFromPageSeconds, type Granularity, type Mode, type Routine } from "@/lib/engine";
 import { pageRange } from "@/lib/engine/quran";
-import { CITIES } from "@/lib/prayer";
+import { CITIES, METHODS, METHOD_LABEL, cityLabel, type CalcMethod, type City, type MadhabId } from "@/lib/prayer";
+import { LocationPicker } from "@/components/location-picker";
+import { ReadingTimesEditor } from "@/components/reading-times";
+import { WeekTimetable } from "@/components/week-timetable";
+import { TimesButton } from "@/components/prayer-table";
+import { downloadPlanPdf } from "@/lib/pdf";
+import { weekTimetable, planRows, type TimesCtx } from "@/lib/timetable";
+import { buildICS, downloadText } from "@/lib/ics";
+import type { ReadingPref } from "@/lib/engine";
+import { Download, CalendarPlus } from "lucide-react";
+import { toast } from "sonner";
 import { DEFAULT_PROFILE, DEFAULT_RAMADAN_START, DEFAULT_SETTINGS } from "@/lib/store";
 import { ROUTINE_TEMPLATES } from "@/lib/routines";
 import { finishOnboarding } from "@/lib/actions";
 import { buildPlan, daysFrom, remainingAtoms, type PlanContext } from "@/lib/planning";
 import { fmtHours } from "@/lib/engine";
 import { getCore, useTexts } from "@/lib/quran-client";
-import { rangeLabel } from "@/lib/describe";
 
 const MODES: { id: Mode; title: string; blurb: string; mult: string }[] = [
   { id: "recitation", title: "Recitation only", blurb: "Read the Arabic. The realistic choice for busy days.", mult: "≈ 25 h total" },
@@ -33,7 +42,10 @@ export default function Onboarding() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
-  const [cityId, setCityId] = useState("karachi");
+  const [city, setCity] = useState<City>(CITIES[0]);
+  const [method, setMethod] = useState<CalcMethod>("Karachi");
+  const [madhab, setMadhab] = useState<MadhabId>("Hanafi");
+  const [readingPrefs, setReadingPrefs] = useState<ReadingPref[]>([]);
   const [startDate, setStartDate] = useState(DEFAULT_RAMADAN_START);
   const [mode, setMode] = useState<Mode>("recitation");
   const [transLang, setTransLang] = useState<"en" | "ur">("en");
@@ -53,10 +65,10 @@ export default function Onboarding() {
   const draft = useMemo(() => {
     if (step < 4) return null;
     const core = getCore();
-    const prefs = { ...DEFAULT_PREFS, share, taraweeh, taraweehDuration: taraweehDur };
+    const prefs = { ...DEFAULT_PREFS, share, taraweeh, taraweehDuration: taraweehDur, readingPrefs };
     const ctx: PlanContext = {
       core,
-      profile: { cityId, method: "Karachi", madhab: "Hanafi", adjust: {}, transLang },
+      profile: { cityId: city.id, city, method, madhab, adjust: {}, transLang },
       settings: { ...DEFAULT_SETTINGS, startDate, mode, granularity, speed, prefs },
       routines,
       dateAssignments: {},
@@ -65,16 +77,17 @@ export default function Onboarding() {
     const done = new Uint8Array(core.meta.total);
     const plan = buildPlan(ctx, done, 1, null, "draft");
     const sug = plan.status === "comfortable" ? [] : feasibilitySuggestions({ index: core.index, weights: core.weights, atoms: remainingAtoms(done), mode, lang: transLang, speed, days: daysFrom(ctx, 1), prefs, granularity });
-    return { plan, sug, core };
-  }, [step, cityId, startDate, mode, transLang, granularity, speed, share, taraweeh, taraweehDur, routines]);
+    return { plan, sug, core, prefs };
+  }, [step, city, method, madhab, startDate, mode, transLang, granularity, speed, share, taraweeh, taraweehDur, routines, readingPrefs]);
+  const times: TimesCtx = useMemo(() => ({ city, method, madhab, startDate }), [city, method, madhab, startDate]);
 
   const uncovered = [0, 1, 2, 3, 4, 5, 6].filter((d) => !routines.some((r) => r.days.includes(d)));
   const canNext = step === 0 ? startDate.length === 10 : step === 3 ? routines.length > 0 : true;
 
   function create() {
     finishOnboarding({
-      profile: { ...DEFAULT_PROFILE, name: name.trim(), cityId, uiLang, transLang, mushaf },
-      settings: { startDate, mode, granularity, speed, bufferDays: 2, prefs: { ...DEFAULT_PREFS, share, taraweeh, taraweehDuration: taraweehDur } },
+      profile: { ...DEFAULT_PROFILE, name: name.trim(), cityId: city.id, city, method, madhab, uiLang, transLang, mushaf },
+      settings: { startDate, mode, granularity, speed, bufferDays: 2, prefs: { ...DEFAULT_PREFS, share, taraweeh, taraweehDuration: taraweehDur, readingPrefs } },
       routines,
     });
     router.push("/today");
@@ -112,13 +125,32 @@ export default function Onboarding() {
         {step === 0 && (
           <div className="tq-stagger space-y-4">
             <h1 className="font-display text-[27px] leading-[1.1] text-ink">Let&apos;s plan your Khatm</h1>
-            <p className="text-sm text-ink-muted">Prayer times are calculated on your device (Karachi method, Hanafi Asr by default). Nothing here needs an account.</p>
+            <p className="text-sm text-ink-muted">Prayer times are worked out on your phone from your city. Nothing here needs an account.</p>
             <Field label="Your first name (optional)">
               <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ayesha" maxLength={30} autoComplete="given-name" />
             </Field>
-            <Field label="City (for prayer times)">
-              <NativeSelect value={cityId} onChange={setCityId} options={CITIES.map((c) => ({ value: c.id, label: `${c.name}, ${c.country}` }))} />
-            </Field>
+            <LocationPicker value={city} onChange={(p) => { setCity(p.city); setMethod(p.method); setMadhab(p.madhab); }} />
+            <div className="rounded-lg border border-rule bg-vellum p-3">
+              <p className="text-sm text-ink">
+                <b>{cityLabel(city)}</b>
+              </p>
+              <div className="mt-2 grid grid-cols-1 gap-3">
+                <div>
+                  <p className="mb-1.5 text-sm font-medium text-ink">Asr prayer</p>
+                  <div className="flex gap-2">
+                    <Chip active={madhab === "Hanafi"} onClick={() => setMadhab("Hanafi")}>Hanafi (later Asr)</Chip>
+                    <Chip active={madhab === "Shafi"} onClick={() => setMadhab("Shafi")}>Shafi&apos;i / standard</Chip>
+                  </div>
+                </div>
+                <Field label="Calculation method" hint="Set for your country. Change it if your local masjid follows a different one.">
+                  <NativeSelect value={method} onChange={(v) => setMethod(v as CalcMethod)} options={METHODS.map((m) => ({ value: m, label: METHOD_LABEL[m] }))} />
+                </Field>
+              </div>
+              <div className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
+                <TimesButton ctx={times} />
+                See Sehri, Iftar and all prayer times for the 30 days
+              </div>
+            </div>
             <Field label="Ramadan Day 1" hint="Expected 8 Feb 2027 (UAE astronomers). Pakistan may start a day later — you can change this after the moon is sighted.">
               <TextInput type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </Field>
@@ -204,7 +236,7 @@ export default function Onboarding() {
                   </button>
                   {open === r.id ? (
                     <div className="mt-3">
-                      <RoutineEditor routine={r} onChange={(nr) => setRoutines((x) => x.map((y) => (y.id === r.id ? nr : y)))} onDelete={() => setRoutines((x) => x.filter((y) => y.id !== r.id))} />
+                      <RoutineEditor routine={r} times={times} onChange={(nr) => setRoutines((x) => x.map((y) => (y.id === r.id ? nr : y)))} onDelete={() => setRoutines((x) => x.filter((y) => y.id !== r.id))} />
                     </div>
                   ) : (
                     <Timeline blocks={r.blocks} className="mt-2" />
@@ -212,60 +244,16 @@ export default function Onboarding() {
                 </Panel>
               ))}
             </div>
+            <Panel>
+              <p className="mb-2 font-display text-lg text-ink">Best time for you to read</p>
+              <ReadingTimesEditor value={readingPrefs} onChange={setReadingPrefs} prefs={{ ...DEFAULT_PREFS, taraweeh, taraweehDuration: taraweehDur }} times={times} />
+            </Panel>
             {uncovered.length > 0 && routines.length > 0 && <p className="text-xs text-gold-text">No routine on {uncovered.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(", ")} — those days are treated as completely free (prayers and Sehri only).</p>}
           </div>
         )}
 
         {step === 4 && draft && (
-          <div className="tq-stagger space-y-4">
-            <h1 className="font-display text-[27px] leading-[1.1] text-ink">Does it fit?</h1>
-            <Panel>
-              <div className="mb-3 flex items-center justify-between">
-                <span className="text-sm text-ink-muted">Feasibility meter</span>
-                <Tag tone={draft.plan.status === "comfortable" ? "good" : draft.plan.status === "tight" ? "warn" : "bad"}>
-                  {draft.plan.status === "comfortable" ? "Comfortable" : draft.plan.status === "tight" ? "Tight" : "Doesn't fit"} · {Math.round(draft.plan.load * 100)}%
-                </Tag>
-              </div>
-              <LoadMeter load={draft.plan.load} status={draft.plan.status} />
-              <p className="mt-3 text-sm text-ink">
-                You need <b className="text-gold-text">{fmtHours(draft.plan.requiredMin)}</b> of reading and have <b className="text-gold-text">{fmtHours(draft.plan.capacityMin)}</b> usable.
-              </p>
-              <ul className="mt-2 space-y-1 text-xs text-ink-muted">
-                {draft.plan.explanation.slice(1).map((e) => (
-                  <li key={e}>• {e}</li>
-                ))}
-              </ul>
-            </Panel>
-            {draft.sug.length > 0 && (
-              <Panel>
-                <p className="mb-2 font-display text-lg text-ink">To make it fit</p>
-                <ul className="space-y-2.5">
-                  {draft.sug.map((s) => (
-                    <li key={s.id} className="text-sm">
-                      <p className="font-medium text-gold-text-text">{s.title}</p>
-                      <p className="text-ink-muted">{s.detail}</p>
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {mode !== "recitation" && <Button size="sm" variant="outline" onClick={() => setMode(mode === "tafsir" ? "tarjuma" : "recitation")}>Switch to a lighter goal</Button>}
-                  <Button size="sm" variant="outline" onClick={() => setShare(Math.min(0.8, share + 0.1))}>Give more free time (+10%)</Button>
-                </div>
-              </Panel>
-            )}
-            <Panel>
-              <p className="mb-2 font-display text-lg text-ink">Your first days</p>
-              <ul className="space-y-1.5 text-sm">
-                {draft.plan.days.slice(0, 4).map((d) => (
-                  <li key={d.dayNo} className="flex justify-between gap-3">
-                    <span className="text-ink-muted">Day {d.dayNo}</span>
-                    <span className="text-end text-ink">{rangeLabel(draft.core.meta, d.from, d.to)}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-ink-muted">Finishes by day {draft.plan.finishDay} {draft.plan.usedBufferDays ? "(using your buffer days)" : "with 2 buffer days to spare"}.</p>
-            </Panel>
-          </div>
+          <ReviewStep draft={draft} times={times} routines={routines} name={name} mode={mode} setMode={setMode} share={share} setShare={setShare} onEdit={() => setStep(3)} />
         )}
       </div>
 
@@ -355,6 +343,124 @@ function PaceStep(p: { speed: number; setSpeed: (n: number) => void; share: numb
           <Chip active={p.taraweehDur === 100} onClick={() => p.setTaraweehDur(100)}>20 rakat (~100 min)</Chip>
         </div>
       )}
+    </div>
+  );
+}
+
+type Draft = { plan: ReturnType<typeof buildPlan>; sug: ReturnType<typeof feasibilitySuggestions>; core: ReturnType<typeof getCore>; prefs: typeof DEFAULT_PREFS };
+
+/** Last step: feasibility, the Monday-Sunday timetable, every day of the plan, and export. */
+function ReviewStep({ draft, times, routines, name, mode, setMode, share, setShare, onEdit }: { draft: Draft; times: TimesCtx; routines: Routine[]; name: string; mode: Mode; setMode: (m: Mode) => void; share: number; setShare: (n: number) => void; onEdit: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const week = useMemo(() => weekTimetable({ routines, prefs: draft.prefs, plan: draft.plan, times }), [routines, draft, times]);
+  const rows = useMemo(() => planRows(draft.plan, draft.core.meta), [draft]);
+  const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  async function pdf() {
+    setBusy(true);
+    try {
+      await downloadPlanPdf({ name: name.trim() || undefined, times, prefs: draft.prefs, routines, plan: draft.plan, meta: draft.core.meta });
+      toast.success("PDF saved to your downloads");
+    } catch {
+      toast.error("Could not make the PDF. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="tq-stagger space-y-4">
+      <h1 className="font-display text-[27px] leading-[1.1] text-ink">Review your plan</h1>
+      <p className="text-sm text-ink-muted">Look through your week and all 30 days. Not happy with a time? Go back and edit your routine. Nothing is saved until you tap Create.</p>
+
+      <Panel>
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-sm text-ink-muted">Does it fit?</span>
+          <Tag tone={draft.plan.status === "comfortable" ? "good" : draft.plan.status === "tight" ? "warn" : "bad"}>
+            {draft.plan.status === "comfortable" ? "Comfortable" : draft.plan.status === "tight" ? "Tight" : "Doesn't fit"} · {Math.round(draft.plan.load * 100)}%
+          </Tag>
+        </div>
+        <LoadMeter load={draft.plan.load} status={draft.plan.status} />
+        <p className="mt-3 text-sm text-ink">
+          You need <b className="text-gold-text">{fmtHours(draft.plan.requiredMin)}</b> of reading and have <b className="text-gold-text">{fmtHours(draft.plan.capacityMin)}</b> usable.
+        </p>
+        <ul className="mt-2 space-y-1 text-xs text-ink-muted">
+          {draft.plan.explanation.slice(1).map((e) => (
+            <li key={e}>• {e}</li>
+          ))}
+        </ul>
+      </Panel>
+
+      {draft.sug.length > 0 && (
+        <Panel>
+          <p className="mb-2 font-display text-lg text-ink">To make it fit</p>
+          <ul className="space-y-2.5">
+            {draft.sug.map((s) => (
+              <li key={s.id} className="text-sm">
+                <p className="font-medium text-gold-text">{s.title}</p>
+                <p className="text-ink-muted">{s.detail}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {mode !== "recitation" && <Button size="sm" variant="outline" onClick={() => setMode(mode === "tafsir" ? "tarjuma" : "recitation")}>Switch to a lighter goal</Button>}
+            <Button size="sm" variant="outline" onClick={() => setShare(Math.min(0.8, share + 0.1))}>Give more free time (+10%)</Button>
+          </div>
+        </Panel>
+      )}
+
+      <Panel>
+        <div className="mb-1 flex items-start justify-between gap-2">
+          <div>
+            <p className="font-display text-lg text-ink">Your week</p>
+            <p className="text-xs text-ink-muted">Where Tilawiq put your Quran time, around your routine and prayers.</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={onEdit}>Edit routine</Button>
+        </div>
+        <WeekTimetable days={week} onEdit={onEdit} />
+      </Panel>
+
+      <Panel>
+        <p className="font-display text-lg text-ink">All 30 days</p>
+        <ul className="ruled mt-1">
+          {rows.map((r) => (
+            <li key={r.dayNo} className="flex gap-3 py-2.5">
+              <div className="w-11 shrink-0 text-center">
+                <div className="font-display text-xl font-semibold leading-none text-ink">{r.dayNo}</div>
+                <div className="mt-0.5 text-[10px] text-ink-muted">{DAY[new Date(`${r.date}T12:00:00Z`).getUTCDay()]}</div>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold leading-snug text-ink">{r.reading}</p>
+                {r.buffer ? (
+                  <p className="text-xs text-ink-muted">Spare day kept free for life to happen</p>
+                ) : (
+                  <p className="text-xs text-ink-muted">
+                    {r.para} · {r.pages} pages · {r.minutes}
+                  </p>
+                )}
+                {r.times && <p className="mt-0.5 whitespace-pre-line text-xs tabular-nums text-lapis">{r.times}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-ink-muted">Finishes by day {draft.plan.finishDay} {draft.plan.usedBufferDays ? "(using your spare days)" : "with 2 spare days to keep you safe"}.</p>
+      </Panel>
+
+      <Panel className="space-y-3">
+        <p className="font-display text-lg text-ink">Take it with you</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" className="h-12" onClick={pdf} disabled={busy}>
+            <Download className="me-1 size-4" /> {busy ? "Making PDF…" : "Download PDF"}
+          </Button>
+          <Button variant="outline" className="h-12" onClick={() => { downloadText("tilawiq-ramadan.ics", buildICS({ plan: draft.plan, meta: draft.core.meta, fromDay: 1, leadMin: 10 })); toast.success("Calendar file saved. Open it to add every sitting with an alarm."); }}>
+            <CalendarPlus className="me-1 size-4" /> Add to calendar
+          </Button>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-ink-muted">
+          <TimesButton ctx={times} />
+          Sehri, Iftar and prayer times for all 30 days
+        </div>
+      </Panel>
     </div>
   );
 }

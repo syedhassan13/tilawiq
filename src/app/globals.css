@@ -239,6 +239,7 @@ html[lang="ur"] body { font-family: var(--font-urdu), var(--font-ui), serif; lin
                         60% { opacity: 1; transform: scale(.93) rotate(-8deg); }
                         100% { opacity: 1; transform: rotate(-8deg); } }
 @keyframes tq-dock    { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes tq-sun { from { transform: rotate(0deg); } to { transform: rotate(var(--sun, 90deg)); } }
 @keyframes tq-dock-out { to { transform: translateY(100%); } }
 @keyframes tq-fade-out { to { opacity: 0; } }
 @keyframes tq-rise-out { to { opacity: 0; transform: translateY(14px); } }
