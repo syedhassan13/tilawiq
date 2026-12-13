@@ -96,11 +96,11 @@ export default function SettingsPage() {
   return (
     <div className="rise space-y-3 pb-4">
       <header>
-        <h1 className="font-display text-3xl text-cream">{t("settings")}</h1>
+        <h1 className="font-display text-[27px] leading-[1.1] text-ink">{t("settings")}</h1>
       </header>
 
       {dirty && (
-        <Button className="pulse-gold h-12 w-full font-semibold" onClick={() => { rebuildPlan("Settings changed"); setDirty(false); toast.success("Plan rebuilt from today"); }}>
+        <Button className=" h-12 w-full font-semibold" onClick={() => { rebuildPlan("Settings changed"); setDirty(false); toast.success("Plan rebuilt from today"); }}>
           <RefreshCw className="me-1 size-4" /> Apply changes to my plan
         </Button>
       )}
@@ -109,14 +109,14 @@ export default function SettingsPage() {
       <Panel className="space-y-4">
         <Field label="Name"><TextInput value={profile.name} onChange={(e) => upProfile({ name: e.target.value })} maxLength={30} /></Field>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-cream">{t("language")}</p>
+          <p className="mb-1.5 text-sm font-medium text-ink">{t("language")}</p>
           <div className="flex gap-2">
             <Chip active={profile.uiLang === "en"} onClick={() => upProfile({ uiLang: "en" })}>English</Chip>
             <Chip active={profile.uiLang === "ur"} onClick={() => upProfile({ uiLang: "ur" })}><span className="urdu">اردو</span></Chip>
           </div>
         </div>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-cream">Translation</p>
+          <p className="mb-1.5 text-sm font-medium text-ink">Translation</p>
           <div className="flex gap-2">
             <Chip active={profile.transLang === "en"} onClick={() => upProfile({ transLang: "en" }, true)}>English (Saheeh Intl.)</Chip>
             <Chip active={profile.transLang === "ur"} onClick={() => upProfile({ transLang: "ur" }, true)}><span className="urdu">اردو</span> (Jalandhry)</Chip>
@@ -132,15 +132,15 @@ export default function SettingsPage() {
           <Field label="Asr"><NativeSelect value={profile.madhab} onChange={(v) => upProfile({ madhab: v as "Hanafi" | "Shafi" }, true)} options={[{ value: "Hanafi", label: "Hanafi (later)" }, { value: "Shafi", label: "Shafi / Jumhur" }]} /></Field>
         </div>
         <div>
-          <p className="mb-1 text-sm font-medium text-cream">Match your local masjid (± minutes)</p>
+          <p className="mb-1 text-sm font-medium text-ink">Match your local masjid (± minutes)</p>
           <div className="grid grid-cols-5 gap-1.5">
             {PRAYERS.map((p) => (
-              <div key={p} className="rounded-lg border border-border bg-black/20 p-1.5 text-center">
-                <p className="text-[10px] capitalize text-muted-foreground">{p}</p>
+              <div key={p} className="rounded-lg border border-border bg-vellum p-1.5 text-center">
+                <p className="text-[10px] capitalize text-ink-muted">{p}</p>
                 <div className="flex items-center justify-center gap-1">
-                  <button type="button" aria-label={`${p} minus`} className="text-gold" onClick={() => upProfile({ adjust: { ...profile.adjust, [p]: (profile.adjust[p] ?? 0) - 1 } }, true)}><Minus className="size-3" /></button>
-                  <span className="w-5 text-sm text-cream">{profile.adjust[p] ?? 0}</span>
-                  <button type="button" aria-label={`${p} plus`} className="text-gold" onClick={() => upProfile({ adjust: { ...profile.adjust, [p]: (profile.adjust[p] ?? 0) + 1 } }, true)}><Plus className="size-3" /></button>
+                  <button type="button" aria-label={`${p} minus`} className="text-gold-text" onClick={() => upProfile({ adjust: { ...profile.adjust, [p]: (profile.adjust[p] ?? 0) - 1 } }, true)}><Minus className="size-3" /></button>
+                  <span className="w-5 text-sm text-ink">{profile.adjust[p] ?? 0}</span>
+                  <button type="button" aria-label={`${p} plus`} className="text-gold-text" onClick={() => upProfile({ adjust: { ...profile.adjust, [p]: (profile.adjust[p] ?? 0) + 1 } }, true)}><Plus className="size-3" /></button>
                 </div>
               </div>
             ))}
@@ -173,7 +173,7 @@ export default function SettingsPage() {
           <Field label={`Max session: ${settings.prefs.maxSession} min`}><Slider value={[settings.prefs.maxSession]} min={20} max={90} step={5} onValueChange={(v) => upPrefs({ maxSession: Array.isArray(v) ? v[0] : v })} aria-label="Maximum session" /></Field>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-sm text-cream">I pray Taraweeh (blocked after Isha)</span>
+          <span className="text-sm text-ink">I pray Taraweeh (blocked after Isha)</span>
           <Switch checked={settings.prefs.taraweeh} onCheckedChange={(c) => upPrefs({ taraweeh: c })} aria-label="Taraweeh" />
         </div>
         <Link href="/routines"><Button variant="outline" className="w-full">Edit routines</Button></Link>
@@ -183,35 +183,35 @@ export default function SettingsPage() {
       <Panel className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="font-medium text-cream"><Bell className="me-1 inline size-4 text-gold" /> Reading reminders</p>
-            <p className="text-xs text-muted-foreground">Notified before each planned session.</p>
+            <p className="font-medium text-ink"><Bell className="me-1 inline size-4 text-gold-text" /> Reading reminders</p>
+            <p className="text-xs text-ink-muted">Notified before each planned session.</p>
           </div>
           <Switch checked={reminders.enabled} onCheckedChange={(c) => (c ? enableReminders() : set({ reminders: { ...reminders, enabled: false } }))} aria-label="Reminders" />
         </div>
         <Field label={`Remind me ${reminders.leadMin} min before`}>
           <Slider value={[reminders.leadMin]} min={0} max={30} step={5} onValueChange={(v) => set({ reminders: { ...reminders, leadMin: Array.isArray(v) ? v[0] : v } })} aria-label="Reminder lead time" />
         </Field>
-        {isIOS() && !isStandalone() && <p className="rounded-lg border border-amber-400/30 bg-amber-500/10 p-2 text-xs text-amber-200">iPhone: push only works after you add Tilawiq to your Home Screen (Share → Add to Home Screen). The calendar export below always works.</p>}
+        {isIOS() && !isStandalone() && <p className="rounded-lg border border-gold bg-gold-wash p-2 text-xs text-gold-text">iPhone: push only works after you add Tilawiq to your Home Screen (Share → Add to Home Screen). The calendar export below always works.</p>}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={testNotification}>Send a test</Button>
-          <Button variant="outline" onClick={() => { downloadText("tilawiq-ramadan.ics", buildICS({ plan, meta: core.meta, fromDay: Math.max(1, app.dayIdx), leadMin: reminders.leadMin })); toast.success("Open the file to add every session + alarm to your calendar"); }}>
-            <CalendarDays className="me-1 size-4" /> {t("export_cal")}
+          <Button variant="outline" className="px-2 text-[13px]" onClick={() => { downloadText("tilawiq-ramadan.ics", buildICS({ plan, meta: core.meta, fromDay: Math.max(1, app.dayIdx), leadMin: reminders.leadMin })); toast.success("Open the file to add every session + alarm to your calendar"); }}>
+            <CalendarDays className="me-1 size-4 shrink-0" /> {t("export_cal")}
           </Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">The calendar file works on every phone (iOS included) and fires even when the app is closed.</p>
+        <p className="text-[11px] text-ink-muted">The calendar file works on every phone (iOS included) and fires even when the app is closed.</p>
       </Panel>
 
       <SectionTitle>Account</SectionTitle>
       <Panel className="space-y-3">
         {!sb ? (
-          <p className="text-sm text-muted-foreground"><Cloud className="me-1 inline size-4" /> Accounts are not enabled on this deployment. Everything is saved on this device.</p>
+          <p className="text-sm text-ink-muted"><Cloud className="me-1 inline size-4" /> Accounts are not enabled on this deployment. Everything is saved on this device.</p>
         ) : cloud.userId ? (
           <>
-            <p className="text-sm text-cream">Signed in as <b>{cloud.email}</b></p>
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-              {cloud.status === "syncing" ? <><Loader2 className="size-3.5 animate-spin" /> Saving…</> : cloud.status === "synced" ? <><Check className="size-3.5 text-emerald-300" /> All changes saved{cloud.lastSync ? ` · ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</> : <><CloudOff className="size-3.5 text-amber-300" /> {cloud.status === "offline" ? "Offline — will save when you are back online" : "Could not save — retrying"}</>}
+            <p className="text-sm text-ink">Signed in as <b>{cloud.email}</b></p>
+            <p className="flex items-center gap-1.5 text-xs text-ink-muted" role="status">
+              {cloud.status === "syncing" ? <><Loader2 className="size-3.5 animate-spin" /> Saving…</> : cloud.status === "synced" ? <><Check className="size-3.5 text-lapis" /> All changes saved{cloud.lastSync ? ` · ${new Date(cloud.lastSync).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</> : <><CloudOff className="size-3.5 text-gold-text" /> {cloud.status === "offline" ? "Offline — will save when you are back online" : "Could not save — retrying"}</>}
             </p>
-            {profile.tier === "free" && useStore.getState().isDemo && <p className="text-xs text-amber-200">Demo data is not saved to accounts.</p>}
+            {profile.tier === "free" && useStore.getState().isDemo && <p className="text-xs text-gold-text">Demo data is not saved to accounts.</p>}
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" disabled={busy} onClick={doSyncNow}>Save now</Button>
               <Button variant="outline" disabled={busy} onClick={doSignOut}><LogOut className="me-1 size-4" /> Sign out</Button>
@@ -219,7 +219,7 @@ export default function SettingsPage() {
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">Create a free account to keep your plan across devices and never lose your progress.</p>
+            <p className="text-sm text-ink-muted">Create a free account to keep your plan across devices and never lose your progress.</p>
             <div className="grid grid-cols-2 gap-2">
               <Link href="/login?mode=up"><Button className="w-full">Create account</Button></Link>
               <Link href="/login"><Button variant="outline" className="w-full">Sign in</Button></Link>
@@ -230,22 +230,22 @@ export default function SettingsPage() {
 
       <SectionTitle>Premium</SectionTitle>
       <Panel className="space-y-2">
-        <p className="text-sm text-cream"><Sparkles className="me-1 inline size-4 text-gold" /> Ramadan Pass — a stronger AI model for chat re-planning, voice input and grounded reflections.</p>
+        <p className="text-sm text-ink"><Sparkles className="me-1 inline size-4 text-gold-text" /> Ramadan Pass — a stronger AI model for chat re-planning, voice input and grounded reflections.</p>
         {premiumFlag ? (
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Tier: <b className="text-cream">{profile.tier}</b></span>
+            <span className="text-sm text-ink-muted">Tier: <b className="text-ink">{profile.tier}</b></span>
             <Switch checked={profile.tier === "premium"} onCheckedChange={(c) => upProfile({ tier: c ? "premium" : "free" })} aria-label="Premium tier (demo toggle)" />
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">Premium is behind a feature flag (<code>NEXT_PUBLIC_PREMIUM_ENABLED</code>) and is off here. The core planner stays free forever.</p>
+          <p className="text-xs text-ink-muted">Premium is behind a feature flag (<code>NEXT_PUBLIC_PREMIUM_ENABLED</code>) and is off here. The core planner stays free forever.</p>
         )}
       </Panel>
 
       <SectionTitle>Data</SectionTitle>
       <Panel className="space-y-2">
         <Button variant="outline" className="w-full" onClick={() => { loadDemo(); toast.success("Demo account loaded"); router.push("/today"); }}>Load the demo account</Button>
-        <Button variant="outline" className="w-full text-red-300" onClick={() => { if (confirm("Delete all your plans and progress from this device?")) { signOutLocal(); router.push("/"); } }}><Trash2 className="me-1 size-4" /> Erase everything on this device</Button>
-        <Link href="/credits" className="block pt-1 text-center text-xs text-gold underline underline-offset-2">Credits &amp; sources</Link>
+        <Button variant="outline" className="w-full text-vermillion" onClick={() => { if (confirm("Delete all your plans and progress from this device?")) { signOutLocal(); router.push("/"); } }}><Trash2 className="me-1 size-4" /> Erase everything on this device</Button>
+        <Link href="/credits" className="block pt-1 text-center text-xs text-vermillion underline underline-offset-2">Credits &amp; sources</Link>
       </Panel>
     </div>
   );

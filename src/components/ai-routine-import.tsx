@@ -9,10 +9,10 @@ import { parseHHMM } from "@/lib/engine";
 import { DAY_KEYS, type RoutineParse } from "@/lib/ai/schema";
 import { BLOCK_META, uid } from "@/lib/routines";
 import { useStore } from "@/lib/store";
-import { Pill } from "./ui-kit";
+import { Tag } from "./ui-kit";
 import { Timeline } from "./routine-editor";
 
-const COLORS = ["#4A9C8C", "#C97B4A", "#B0658C", "#C9604A", "#8B7FD0", "#B5A04A"];
+const COLORS = ["var(--lapis-soft)", "var(--lapis)", "var(--gold-line)", "var(--gold)", "var(--gold-text)", "var(--gold-wash)"];
 const EXAMPLES = [
   ["English", "I work 9 to 5 and have uni on Mon and Wed 10 to 2. I sleep 11pm to 4am."],
   ["Roman Urdu", "subah 9 se 5 office, raat ko 12 se 4 sona, taraweeh masjid mein"],
@@ -53,10 +53,10 @@ export function AiRoutineImport({ onAdd }: { onAdd: (routines: Routine[], prefs?
   const routines = res ? toRoutines(res.data) : [];
   return (
     <div className="space-y-3">
-      <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1500} placeholder="Describe your day in English, اردو or Roman Urdu…" className="rounded-xl bg-black/20 text-base" dir="auto" />
+      <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={1500} placeholder="Describe your day in English, اردو or Roman Urdu…" className="rounded-lg bg-vellum text-base" dir="auto" />
       <div className="flex flex-wrap gap-1.5">
         {EXAMPLES.map(([l, ex]) => (
-          <button key={l} type="button" onClick={() => setText(ex)} className="rounded-full border border-input px-2.5 py-1 text-xs text-muted-foreground hover:border-gold/60 hover:text-cream">
+          <button key={l} type="button" onClick={() => setText(ex)} className="rounded-[3px] border border-rule bg-vellum px-2.5 py-1 text-xs text-ink-muted hover:border-gold hover:text-ink">
             {l}
           </button>
         ))}
@@ -64,25 +64,25 @@ export function AiRoutineImport({ onAdd }: { onAdd: (routines: Routine[], prefs?
       <Button type="button" onClick={run} disabled={busy || text.trim().length < 3} className="w-full">
         {busy ? <Loader2 className="me-1 size-4 animate-spin" /> : <Sparkles className="me-1 size-4" />} Understand my day
       </Button>
-      <p className="text-[11px] text-muted-foreground">Only this text is sent (emails and phone numbers are removed). The AI only fills in times — the schedule maths is done on your device.</p>
+      <p className="text-[11px] text-ink-muted">Only this text is sent (emails and phone numbers are removed). The AI only fills in times — the schedule maths is done on your device.</p>
       {res && (
-        <div className="space-y-3 rounded-xl border border-gold/30 bg-black/15 p-3">
+        <div className="space-y-3 rounded-lg border border-gold bg-vellum p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Pill tone={res.data.confidence > 0.6 ? "good" : "warn"}>{Math.round(res.data.confidence * 100)}% confident</Pill>
-            <Pill tone="gold">{res.fellBack ? "read by built-in rules" : `AI · ${res.provider.split(":")[0]}`}</Pill>
+            <Tag tone={res.data.confidence > 0.6 ? "good" : "warn"}>{Math.round(res.data.confidence * 100)}% confident</Tag>
+            <Tag tone="gold">{res.fellBack ? "read by built-in rules" : `AI · ${res.provider.split(":")[0]}`}</Tag>
           </div>
-          {routines.length === 0 && <p className="text-sm text-muted-foreground">No times found yet.</p>}
+          {routines.length === 0 && <p className="text-sm text-ink-muted">No times found yet.</p>}
           {routines.map((r) => (
             <div key={r.id}>
-              <p className="text-sm font-medium text-cream">
-                {r.name} <span className="text-xs text-muted-foreground">· {r.days.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" ")}</span>
+              <p className="text-sm font-medium text-ink">
+                {r.name} <span className="text-xs text-ink-muted">· {r.days.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" ")}</span>
               </p>
               <Timeline blocks={r.blocks} className="mt-1" />
-              <p className="mt-1 text-xs text-muted-foreground">{r.blocks.map((b) => `${BLOCK_META[b.type].label} ${String(Math.floor(b.start / 60)).padStart(2, "0")}:${String(b.start % 60).padStart(2, "0")}–${String(Math.floor(b.end / 60)).padStart(2, "0")}:${String(b.end % 60).padStart(2, "0")}`).join(" · ")}</p>
+              <p className="mt-1 text-xs text-ink-muted">{r.blocks.map((b) => `${BLOCK_META[b.type].label} ${String(Math.floor(b.start / 60)).padStart(2, "0")}:${String(b.start % 60).padStart(2, "0")}–${String(Math.floor(b.end / 60)).padStart(2, "0")}:${String(b.end % 60).padStart(2, "0")}`).join(" · ")}</p>
             </div>
           ))}
           {res.data.questions.length > 0 && (
-            <ul className="list-disc space-y-0.5 ps-5 text-xs text-amber-200">
+            <ul className="list-disc space-y-0.5 ps-5 text-xs text-gold-text">
               {res.data.questions.map((q) => (
                 <li key={q}>{q}</li>
               ))}

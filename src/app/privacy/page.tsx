@@ -4,10 +4,10 @@ export const metadata = { title: "Privacy Policy · Tilawiq" };
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-2xl space-y-5 px-5 py-10 text-sm leading-relaxed text-cream">
-      <Link href="/" className="text-gold underline underline-offset-2">← Tilawiq</Link>
-      <h1 className="font-display text-3xl">Privacy Policy</h1>
-      <p className="text-muted-foreground">Last updated: 13 December 2026. Tilawiq is a free reading planner built for a hackathon; this page explains what it stores in plain language.</p>
+    <main className="mx-auto max-w-2xl space-y-5 px-5 py-10 text-sm leading-relaxed text-ink">
+      <Link href="/" className="text-vermillion underline underline-offset-2">← Tilawiq</Link>
+      <h1 className="font-display text-[27px] leading-[1.1]">Privacy Policy</h1>
+      <p className="text-ink-muted">Last updated: 13 December 2026. Tilawiq is a free reading planner built for a hackathon; this page explains what it stores in plain language.</p>
 
       <h2 className="font-display text-xl">What we store</h2>
       <ul className="list-disc space-y-1 ps-5">

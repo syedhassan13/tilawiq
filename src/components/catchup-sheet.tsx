@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { acceptOption, getDayNo, replanOptions } from "@/lib/actions";
 import { useStore } from "@/lib/store";
-import { Pill } from "./ui-kit";
+import { Tag } from "./ui-kit";
 import type { CatchUpOption } from "@/lib/engine";
 
 function DayBars({ option, original, fromDay }: { option: CatchUpOption; original: number[]; fromDay: number }) {
@@ -18,11 +18,11 @@ function DayBars({ option, original, fromDay }: { option: CatchUpOption; origina
         {days.map((d, i) => (
           <div key={d.dayNo} className="relative flex-1" title={`Day ${d.dayNo}: ${Math.round(d.minutes)} min (was ${Math.round(original[i] ?? 0)})`}>
             <div className="absolute bottom-0 w-full rounded-t-sm border border-cream/40" style={{ height: `${((original[i] ?? 0) / max) * 100}%` }} />
-            <div className={`absolute bottom-0 w-full rounded-t-sm ${d.overCapacity ? "bg-red-400" : "bg-gold"}`} style={{ height: `${(d.minutes / max) * 100}%`, opacity: 0.85 }} />
+            <div className={`absolute bottom-0 w-full rounded-t-sm ${d.overCapacity ? "bg-vermillion" : "bg-gold"}`} style={{ height: `${(d.minutes / max) * 100}%`, opacity: 0.85 }} />
           </div>
         ))}
       </div>
-      <div className="mt-0.5 flex justify-between text-[10px] text-muted-foreground">
+      <div className="mt-0.5 flex justify-between text-[10px] text-ink-muted">
         <span>Day {fromDay}</span>
         <span>gold = new · outline = old</span>
         <span>Day {Math.min(30, fromDay + days.length - 1)}</span>
@@ -80,37 +80,37 @@ export function CatchUpSheet({ open, onOpenChange }: { open: boolean; onOpenChan
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto rounded-t-3xl border-gold/30 bg-[#0B3B2E] px-4 pb-8 pt-5">
+      <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto rounded-t-3xl border-gold bg-vellum px-4 pb-8 pt-5">
         <SheetHeader className="p-0 text-start">
-          <SheetTitle className="font-display text-2xl text-cream">{res && res.behindMin > 0.5 ? "Let's catch up, gently" : "Re-flow your plan"}</SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
+          <SheetTitle className="font-display text-2xl text-ink">{res && res.behindMin > 0.5 ? "Let's catch up, gently" : "Re-flow your plan"}</SheetTitle>
+          <SheetDescription className="text-sm text-ink-muted">
             {loading ? <span className="inline-flex items-center gap-1"><Loader2 className="size-3 animate-spin" /> Writing this up…</span> : (words?.intro ?? "Every option below still finishes by day 30. The numbers come from the scheduler on your device.")}
           </SheetDescription>
         </SheetHeader>
 
         {!res || res.options.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">You&apos;re on track — nothing to catch up.</p>
+          <p className="mt-4 text-sm text-ink-muted">You&apos;re on track — nothing to catch up.</p>
         ) : (
           <div className="mt-4 space-y-3">
             {res.behindMin > 0.5 && (
-              <p className="text-sm text-cream">
-                You&apos;re about <b className="text-gold">{Math.max(1, Math.round(res.behindPages))} page{Math.round(res.behindPages) === 1 ? "" : "s"}</b> behind ({Math.round(res.behindMin)} min of reading).
+              <p className="text-sm text-ink">
+                You&apos;re about <b className="text-gold-text">{Math.max(1, Math.round(res.behindPages))} page{Math.round(res.behindPages) === 1 ? "" : "s"}</b> behind ({Math.round(res.behindMin)} min of reading).
               </p>
             )}
             {res.options.map((o) => {
               const recommended = o.id === res.recommended;
               return (
-                <div key={o.id} className={`rounded-2xl border p-3.5 ${recommended ? "border-gold bg-gold/10" : "border-border bg-black/15"}`}>
+                <div key={o.id} className={`rounded-lg border p-3.5 ${recommended ? "border-gold bg-gold-wash" : "border-border bg-vellum"}`}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-display text-lg text-cream">{o.title}</p>
-                    {recommended && <Pill tone="gold">Recommended</Pill>}
-                    <Pill>Done by day {o.finishDay}</Pill>
-                    <Pill tone={o.needsAcceptance ? "warn" : "good"}>{o.maxIncrease > 0.005 ? `+${Math.round(o.maxIncrease * 100)}% max/day` : "no extra load"}</Pill>
+                    <p className="font-display text-lg text-ink">{o.title}</p>
+                    {recommended && <Tag tone="gold">Recommended</Tag>}
+                    <Tag>Done by day {o.finishDay}</Tag>
+                    <Tag tone={o.needsAcceptance ? "warn" : "good"}>{o.maxIncrease > 0.005 ? `+${Math.round(o.maxIncrease * 100)}% max/day` : "no extra load"}</Tag>
                   </div>
-                  <p className="mt-1.5 text-sm text-cream/90">{words?.texts[o.id] ?? o.summary}</p>
+                  <p className="mt-1.5 text-sm text-ink">{words?.texts[o.id] ?? o.summary}</p>
                   <DayBars option={o} original={original} fromDay={fromDay} />
                   {o.needsAcceptance && (
-                    <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-200">
+                    <p className="mt-2 flex items-start gap-1.5 text-xs text-gold-text">
                       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
                       {o.plan.status === "infeasible" ? "This is more than your free time allows." : "This goes beyond the +25% a day we normally allow."} You can still choose it.
                     </p>
@@ -129,7 +129,7 @@ export function CatchUpSheet({ open, onOpenChange }: { open: boolean; onOpenChan
               );
             })}
             {words && (
-              <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <p className="flex items-center gap-1 text-[11px] text-ink-muted">
                 <Sparkles className="size-3" /> Wording by {words.provider === "template" ? "built-in templates" : words.provider.split(":")[0]} · numbers by the scheduler
               </p>
             )}

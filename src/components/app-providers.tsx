@@ -35,10 +35,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="arch-bg grid min-h-dvh place-items-center">
+      <div className="grid min-h-dvh place-items-center bg-parchment">
         <div className="flex flex-col items-center gap-3 animate-pulse">
           <LogoMark size={64} />
-          <p className="font-display text-xl gold-text">Tilawiq</p>
+          <p className="font-display text-xl text-ink">Tilawiq</p>
         </div>
       </div>
     );

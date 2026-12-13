@@ -9,7 +9,7 @@ import { Wordmark } from "@/components/logo";
 import { Chip, Field, NativeSelect, TextInput } from "@/components/form";
 import { AiRoutineImport } from "@/components/ai-routine-import";
 import { RoutineEditor, Timeline } from "@/components/routine-editor";
-import { LoadMeter, Panel, Pill } from "@/components/ui-kit";
+import { LoadMeter, Panel, Tag } from "@/components/ui-kit";
 import { DEFAULT_PREFS, SPEED_PRESETS, feasibilitySuggestions, speedFromPageSeconds, type Granularity, type Mode, type Routine } from "@/lib/engine";
 import { pageRange } from "@/lib/engine/quran";
 import { CITIES } from "@/lib/prayer";
@@ -80,27 +80,27 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="arch-bg min-h-dvh px-4 pb-28 pt-5">
+    <div className=" min-h-dvh px-4 pb-28 pt-5">
       <div className="mx-auto max-w-xl">
         <div className="mb-4 flex items-center justify-between">
           <Wordmark size={20} />
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-ink-muted">
             Step {step + 1} of {STEPS.length}
           </span>
         </div>
         <ol className="mb-5 flex gap-1.5" aria-label="Progress">
           {STEPS.map((s, i) => (
             <li key={s} className="flex-1">
-              <div className={`h-1.5 rounded-full ${i <= step ? "bg-gold" : "bg-white/10"}`} />
-              <p className={`mt-1 text-[11px] ${i === step ? "text-gold" : "text-muted-foreground"}`}>{s}</p>
+              <div className={`h-1.5 rounded-[1px] ${i <= step ? "bg-gold" : "bg-track"}`} />
+              <p className={`mt-1 text-[11px] ${i === step ? "text-gold-text" : "text-ink-muted"}`}>{s}</p>
             </li>
           ))}
         </ol>
 
         {step === 0 && (
           <div className="rise space-y-4">
-            <h1 className="font-display text-3xl text-cream">Let&apos;s plan your Khatm</h1>
-            <p className="text-sm text-muted-foreground">Prayer times are calculated on your device (Karachi method, Hanafi Asr by default). Nothing here needs an account.</p>
+            <h1 className="font-display text-[27px] leading-[1.1] text-ink">Let&apos;s plan your Khatm</h1>
+            <p className="text-sm text-ink-muted">Prayer times are calculated on your device (Karachi method, Hanafi Asr by default). Nothing here needs an account.</p>
             <Field label="Your first name (optional)">
               <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ayesha" maxLength={30} autoComplete="given-name" />
             </Field>
@@ -111,7 +111,7 @@ export default function Onboarding() {
               <TextInput type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </Field>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-cream">App language</p>
+              <p className="mb-1.5 text-sm font-medium text-ink">App language</p>
               <div className="flex gap-2">
                 <Chip active={uiLang === "en"} onClick={() => setUiLang("en")}>English</Chip>
                 <Chip active={uiLang === "ur"} onClick={() => setUiLang("ur")}>
@@ -124,21 +124,21 @@ export default function Onboarding() {
 
         {step === 1 && (
           <div className="rise space-y-4">
-            <h1 className="font-display text-3xl text-cream">What is your goal?</h1>
+            <h1 className="font-display text-[27px] leading-[1.1] text-ink">What is your goal?</h1>
             <div className="space-y-2.5">
               {MODES.map((m) => (
-                <button key={m.id} type="button" onClick={() => setMode(m.id)} aria-pressed={mode === m.id} className={`w-full rounded-2xl border p-4 text-start transition ${mode === m.id ? "border-gold bg-gold/10" : "border-border bg-card/70 hover:border-gold/50"}`}>
+                <button key={m.id} type="button" onClick={() => setMode(m.id)} aria-pressed={mode === m.id} className={`w-full rounded-lg border p-4 text-start transition ${mode === m.id ? "border-gold bg-gold-wash" : "border-border bg-vellum hover:border-gold"}`}>
                   <div className="flex items-center justify-between">
-                    <span className="font-display text-lg text-cream">{m.title}</span>
-                    <Pill tone={mode === m.id ? "gold" : "default"}>{m.mult}</Pill>
+                    <span className="font-display text-lg text-ink">{m.title}</span>
+                    <Tag tone={mode === m.id ? "gold" : "default"}>{m.mult}</Tag>
                   </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{m.blurb}</p>
+                  <p className="mt-1 text-sm text-ink-muted">{m.blurb}</p>
                 </button>
               ))}
             </div>
             {mode !== "recitation" && (
               <div>
-                <p className="mb-1.5 text-sm font-medium text-cream">Translation language</p>
+                <p className="mb-1.5 text-sm font-medium text-ink">Translation language</p>
                 <div className="flex gap-2">
                   <Chip active={transLang === "en"} onClick={() => setTransLang("en")}>English · Saheeh International</Chip>
                   <Chip active={transLang === "ur"} onClick={() => setTransLang("ur")}>
@@ -148,19 +148,19 @@ export default function Onboarding() {
               </div>
             )}
             <div>
-              <p className="mb-1.5 text-sm font-medium text-cream">Split my days by</p>
+              <p className="mb-1.5 text-sm font-medium text-ink">Split my days by</p>
               <div className="flex gap-2">
                 <Chip active={granularity === "page"} onClick={() => setGranularity("page")}>Page</Chip>
                 <Chip active={granularity === "ruku"} onClick={() => setGranularity("ruku")}>Ruku (ع)</Chip>
               </div>
             </div>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-cream">My physical Mushaf</p>
+              <p className="mb-1.5 text-sm font-medium text-ink">My physical Mushaf</p>
               <div className="flex gap-2">
                 <Chip active={mushaf === "madani"} onClick={() => setMushaf("madani")}>Madani (15-line)</Chip>
                 <Chip active={mushaf === "indopak"} onClick={() => setMushaf("indopak")}>Indo-Pak (Para/Ruku)</Chip>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">You can mark progress by Para + Ruku — it works with any Mushaf, since page numbers differ between prints.</p>
+              <p className="mt-1 text-xs text-ink-muted">You can mark progress by Para + Ruku — it works with any Mushaf, since page numbers differ between prints.</p>
             </div>
           </div>
         )}
@@ -169,10 +169,10 @@ export default function Onboarding() {
 
         {step === 3 && (
           <div className="rise space-y-4">
-            <h1 className="font-display text-3xl text-cream">Your daily routine</h1>
-            <p className="text-sm text-muted-foreground">Add every routine you live by. Tilawiq picks the right one for each weekday.</p>
+            <h1 className="font-display text-[27px] leading-[1.1] text-ink">Your daily routine</h1>
+            <p className="text-sm text-ink-muted">Add every routine you live by. Tilawiq picks the right one for each weekday.</p>
             <Panel>
-              <p className="mb-2 font-display text-lg text-cream">Describe it in your own words</p>
+              <p className="mb-2 font-display text-lg text-ink">Describe it in your own words</p>
               <AiRoutineImport onAdd={(r) => setRoutines((x) => [...x, ...r])} />
             </Panel>
             <div className="flex flex-wrap gap-1.5">
@@ -185,10 +185,10 @@ export default function Onboarding() {
                 <Panel key={r.id} className="p-3">
                   <button type="button" className="flex w-full items-center justify-between text-start" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
                     <span>
-                      <span className="font-display text-lg text-cream">{r.name}</span>
-                      <span className="ms-2 text-xs text-muted-foreground">{r.days.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" ")}</span>
+                      <span className="font-display text-lg text-ink">{r.name}</span>
+                      <span className="ms-2 text-xs text-ink-muted">{r.days.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(" ")}</span>
                     </span>
-                    <span className="text-xs text-gold">{open === r.id ? "Done" : "Edit"}</span>
+                    <span className="text-xs text-gold-text">{open === r.id ? "Done" : "Edit"}</span>
                   </button>
                   {open === r.id ? (
                     <div className="mt-3">
@@ -200,25 +200,25 @@ export default function Onboarding() {
                 </Panel>
               ))}
             </div>
-            {uncovered.length > 0 && routines.length > 0 && <p className="text-xs text-amber-200">No routine on {uncovered.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(", ")} — those days are treated as completely free (prayers and Sehri only).</p>}
+            {uncovered.length > 0 && routines.length > 0 && <p className="text-xs text-gold-text">No routine on {uncovered.map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]).join(", ")} — those days are treated as completely free (prayers and Sehri only).</p>}
           </div>
         )}
 
         {step === 4 && draft && (
           <div className="rise space-y-4">
-            <h1 className="font-display text-3xl text-cream">Does it fit?</h1>
+            <h1 className="font-display text-[27px] leading-[1.1] text-ink">Does it fit?</h1>
             <Panel>
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Feasibility meter</span>
-                <Pill tone={draft.plan.status === "comfortable" ? "good" : draft.plan.status === "tight" ? "warn" : "bad"}>
+                <span className="text-sm text-ink-muted">Feasibility meter</span>
+                <Tag tone={draft.plan.status === "comfortable" ? "good" : draft.plan.status === "tight" ? "warn" : "bad"}>
                   {draft.plan.status === "comfortable" ? "Comfortable" : draft.plan.status === "tight" ? "Tight" : "Doesn't fit"} · {Math.round(draft.plan.load * 100)}%
-                </Pill>
+                </Tag>
               </div>
               <LoadMeter load={draft.plan.load} status={draft.plan.status} />
-              <p className="mt-3 text-sm text-cream">
-                You need <b className="text-gold">{fmtHours(draft.plan.requiredMin)}</b> of reading and have <b className="text-gold">{fmtHours(draft.plan.capacityMin)}</b> usable.
+              <p className="mt-3 text-sm text-ink">
+                You need <b className="text-gold-text">{fmtHours(draft.plan.requiredMin)}</b> of reading and have <b className="text-gold-text">{fmtHours(draft.plan.capacityMin)}</b> usable.
               </p>
-              <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+              <ul className="mt-2 space-y-1 text-xs text-ink-muted">
                 {draft.plan.explanation.slice(1).map((e) => (
                   <li key={e}>• {e}</li>
                 ))}
@@ -226,12 +226,12 @@ export default function Onboarding() {
             </Panel>
             {draft.sug.length > 0 && (
               <Panel>
-                <p className="mb-2 font-display text-lg text-cream">To make it fit</p>
+                <p className="mb-2 font-display text-lg text-ink">To make it fit</p>
                 <ul className="space-y-2.5">
                   {draft.sug.map((s) => (
                     <li key={s.id} className="text-sm">
-                      <p className="font-medium text-gold-soft">{s.title}</p>
-                      <p className="text-muted-foreground">{s.detail}</p>
+                      <p className="font-medium text-gold-text-text">{s.title}</p>
+                      <p className="text-ink-muted">{s.detail}</p>
                     </li>
                   ))}
                 </ul>
@@ -242,23 +242,23 @@ export default function Onboarding() {
               </Panel>
             )}
             <Panel>
-              <p className="mb-2 font-display text-lg text-cream">Your first days</p>
+              <p className="mb-2 font-display text-lg text-ink">Your first days</p>
               <ul className="space-y-1.5 text-sm">
                 {draft.plan.days.slice(0, 4).map((d) => (
                   <li key={d.dayNo} className="flex justify-between gap-3">
-                    <span className="text-muted-foreground">Day {d.dayNo}</span>
-                    <span className="text-end text-cream">{rangeLabel(draft.core.meta, d.from, d.to)}</span>
+                    <span className="text-ink-muted">Day {d.dayNo}</span>
+                    <span className="text-end text-ink">{rangeLabel(draft.core.meta, d.from, d.to)}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-muted-foreground">Finishes by day {draft.plan.finishDay} {draft.plan.usedBufferDays ? "(using your buffer days)" : "with 2 buffer days to spare"}.</p>
+              <p className="mt-2 text-xs text-ink-muted">Finishes by day {draft.plan.finishDay} {draft.plan.usedBufferDays ? "(using your buffer days)" : "with 2 buffer days to spare"}.</p>
             </Panel>
           </div>
         )}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-[#052E25]/95 p-3 backdrop-blur mb-safe">
-        <div className="mx-auto flex max-w-xl gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gold-line bg-vellum p-3 mb-safe">
+        <div className="mx-auto flex max-w-[480px] gap-3">
           {step > 0 && (
             <Button variant="outline" size="lg" className="h-12" onClick={() => setStep(step - 1)}>
               <ArrowLeft className="size-4" /> Back
@@ -269,7 +269,7 @@ export default function Onboarding() {
               Next <ArrowRight className="ms-1 size-4" />
             </Button>
           ) : (
-            <Button size="lg" className="pulse-gold h-12 flex-1 font-semibold" onClick={create}>
+            <Button size="lg" className="h-12 flex-1 font-semibold" onClick={create}>
               <Check className="me-1 size-4" /> Create my plan
             </Button>
           )}
@@ -289,7 +289,7 @@ function PaceStep(p: { speed: number; setSpeed: (n: number) => void; share: numb
   const label = p.speed <= 0.8 ? "Fast reader" : p.speed >= 1.25 ? "Careful reader" : "Medium reader";
   return (
     <div className="rise space-y-4">
-      <h1 className="font-display text-3xl text-cream">Your reading pace</h1>
+      <h1 className="font-display text-[27px] leading-[1.1] text-ink">Your reading pace</h1>
       <div className="flex gap-2">
         {(["fast", "medium", "slow"] as const).map((k) => (
           <Chip key={k} active={Math.abs(p.speed - SPEED_PRESETS[k]) < 0.01} onClick={() => p.setSpeed(SPEED_PRESETS[k])} className="flex-1 justify-center">
@@ -298,14 +298,14 @@ function PaceStep(p: { speed: number; setSpeed: (n: number) => void; share: numb
         ))}
       </div>
       <Panel>
-        <div className="mb-2 flex items-center gap-2 font-display text-lg text-cream">
-          <Timer className="size-5 text-gold" /> Or time one page
+        <div className="mb-2 flex items-center gap-2 font-display text-lg text-ink">
+          <Timer className="size-5 text-gold-text" /> Or time one page
         </div>
         {secs === null && !running && (
           <Button variant="outline" onClick={() => { t0.current = performance.now(); setRunning(true); }}>Start timer & show page</Button>
         )}
         {(running || secs !== null) && (
-          <div className="paper arabic max-h-56 overflow-auto rounded-xl p-3 text-xl" lang="ar">
+          <div className="paper arabic max-h-56 overflow-auto rounded-lg p-3 text-xl" lang="ar">
             {texts.arabic ? texts.arabic.slice(from, to + 1).join(" ﴿ ") : "…"}
           </div>
         )}
@@ -315,14 +315,14 @@ function PaceStep(p: { speed: number; setSpeed: (n: number) => void; share: numb
           </Button>
         )}
         {secs !== null && (
-          <p className="mt-2 text-sm text-cream">
-            {Math.round(secs)} s for one page → speed factor <b className="text-gold">{p.speed.toFixed(2)}</b>
-            <button type="button" className="ms-2 text-xs text-gold underline" onClick={() => setSecs(null)}>retry</button>
+          <p className="mt-2 text-sm text-ink">
+            {Math.round(secs)} s for one page → speed factor <b className="text-gold-text">{p.speed.toFixed(2)}</b>
+            <button type="button" className="ms-2 text-xs text-gold-text underline" onClick={() => setSecs(null)}>retry</button>
           </p>
         )}
       </Panel>
-      <p className="text-sm text-muted-foreground">
-        Current setting: <b className="text-cream">{label}</b> (×{p.speed.toFixed(2)}). Tilawiq keeps learning your real speed as you read.
+      <p className="text-sm text-ink-muted">
+        Current setting: <b className="text-ink">{label}</b> (×{p.speed.toFixed(2)}). Tilawiq keeps learning your real speed as you read.
       </p>
       <Panel>
         <Field label={`Share of my free time I can give to the Quran: ${Math.round(p.share * 100)}%`} hint="Free time also goes to meals, family and rest. 40% is realistic for most people.">
@@ -331,8 +331,8 @@ function PaceStep(p: { speed: number; setSpeed: (n: number) => void; share: numb
       </Panel>
       <Panel className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-medium text-cream">I pray Taraweeh</p>
-          <p className="text-xs text-muted-foreground">It is blocked out after Isha.</p>
+          <p className="font-medium text-ink">I pray Taraweeh</p>
+          <p className="text-xs text-ink-muted">It is blocked out after Isha.</p>
         </div>
         <Switch checked={p.taraweeh} onCheckedChange={p.setTaraweeh} aria-label="Taraweeh" />
       </Panel>

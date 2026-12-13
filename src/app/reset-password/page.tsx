@@ -25,9 +25,9 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="arch-bg grid min-h-dvh place-items-center px-5">
+    <div className=" grid min-h-dvh place-items-center px-5">
       <Panel className="w-full max-w-md space-y-4">
-        <h1 className="font-display text-2xl text-cream">Choose a new password</h1>
+        <h1 className="font-display text-2xl text-ink">Choose a new password</h1>
         <form onSubmit={submit} className="space-y-3">
           <Field label="New password" hint="At least 8 characters.">
             <TextInput type="password" required minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
