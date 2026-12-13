@@ -1,20 +1,50 @@
-# Tilawiq — Your Quran, Your Routine, Your Journey.
+<div align="center">
+
+<img src="public/brand/tilawiq-mark.svg" alt="Tilawiq logo" width="120" height="120">
+
+# Tilawiq
+
+**Your Quran, your routine, your journey.**
+
+A Ramadan planner that fits a full khatm into your real day, and re-plans when life gets in the way.
+
+[**Live demo**](https://tilawiq.vercel.app) · [Features](#features) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Decisions](DECISIONS.md)
 
 [![CI](https://github.com/syedhassan13/tilawiq/actions/workflows/ci.yml/badge.svg)](https://github.com/syedhassan13/tilawiq/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-D4A24C.svg)](LICENSE)
-![Next.js 16](https://img.shields.io/badge/Next.js-16-052E25)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-0B3B2E)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-1F3B73)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-1F3B73)
+![PWA](https://img.shields.io/badge/PWA-offline%20ready-1F3B73)
+![AI](https://img.shields.io/badge/AI-Groq-D4A24C)
 
-An AI-assisted Ramadan Quran-completion planner. Tilawiq fits a full khatm into your *real* routine
-(Sehri, sleep, work/class, five prayers, Taraweeh), tells you exactly what to read and when, and **re-plans
-automatically** when you miss a target or the day is disrupted — while still finishing by day 30.
+<img src="docs/hero.png" alt="Tilawiq screens: welcome, today, 30-day plan, reader, routines" width="900">
 
-- **Installable PWA**, mobile first, works offline (Quran text, Saheeh International + Jalandhry translations are bundled).
-- **Deterministic scheduler** in pure TypeScript (`src/lib/engine`, unit-tested). The LLM never does scheduling maths.
-- **Local-first:** all data is on the device; Supabase sign-in / sync is optional.
-- English, اردو (Nastaliq, RTL) and Roman-Urdu input.
+</div>
 
-**Live demo:** https://tilawiq.vercel.app (tap “Try the demo”)
+## What it does
+
+Tilawiq fits a full khatm into your *real* routine (Sehri, sleep, work or class, the five prayers, Taraweeh), tells you exactly what to read and when, and **re-plans automatically** when you miss a target or the day is disrupted, while still finishing by day 30.
+
+## Features
+
+- **Plan built around your day.** Real prayer times for any city in the world, a Hanafi or Shafi'i Asr choice, and free reading windows found between your commitments.
+- **Describe your day in your own words.** Type or paste something like *"I sleep at 12, woke at 4:30, pray tahajjud, sehri at 5, fajr at 5:40, then uni 9 to 2"* in English, اردو or Roman Urdu. A rule-based reader works offline; the optional **Smart AI (Groq)** switch adds a language model whose answer is checked against your text.
+- **Catch-up that stays kind.** Fell behind? Three honest options show the extra minutes per day and the day you finish.
+- **Reader.** Uthmani text, English and Urdu translation, tafsir, and "I read in my Mushaf" (Para and Ruku) marking.
+- **Namaz page, weekly timetable and PDF**, 30-day khatm calendar, progress and badges.
+- **Installable PWA**, mobile first, works offline: the Quran text and the Saheeh International and Jalandhry translations are bundled.
+- **Local-first.** Your data stays on your device; Supabase sign-in and sync are optional.
+- **Deterministic scheduler** in pure TypeScript (`src/lib/engine`, unit-tested). The AI never does scheduling maths.
+
+| Today | 30-day plan | Reader | Routines |
+|---|---|---|---|
+| <img src="docs/screenshots/today.png" width="180"> | <img src="docs/screenshots/plan.png" width="180"> | <img src="docs/screenshots/reader.png" width="180"> | <img src="docs/screenshots/routines.png" width="180"> |
+
+**Live demo:** https://tilawiq.vercel.app (tap “Try the demo”, no sign-up needed)
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Zustand · adhan (prayer times) · Supabase (optional auth and sync) · Groq via the Vercel AI SDK · Zod · Vitest · Playwright · Vercel
 
 ## Quick start
 
@@ -22,7 +52,7 @@ automatically** when you miss a target or the day is disrupted — while still f
 npm install
 cp .env.example .env.local     # every key is optional, see below
 npm run dev                    # http://localhost:3000
-npm test                       # 51 unit tests (engine, prayer times, glue, AI)
+npm test                       # unit tests (engine, prayer times, routine parser, AI checks)
 npm run build && npm start
 ```
 
@@ -35,7 +65,6 @@ Everything works with **no keys at all** (rule-based routine parser, local stora
 | Variable | Purpose |
 |---|---|
 | `GROQ_API_KEY`, `GROQ_MODEL` | Free LLM on Groq (default `openai/gpt-oss-120b`, then `gpt-oss-20b`, then `qwen/qwen3.8-27b`) for routine text → JSON and explaining catch-up options. Used for every user, free or not |
-| `GROQ_API_KEY`, `GROQ_MODEL` | Fallback LLM (default `openai/gpt-oss-20b`) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional sign-in + cloud sync |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only.** Push cron route + `npm run seed:demo` |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push (`npx web-push generate-vapid-keys`) |
