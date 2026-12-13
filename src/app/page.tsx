@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { MihrabArch, Star, TopBar } from "@/components/ornaments";
+import { LogoMark } from "@/components/logo";
+import { Star, TopBar } from "@/components/ornaments";
 import { useMotion } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
@@ -31,11 +32,12 @@ export default function Landing() {
     <div className="app-shell relative items-center overflow-hidden px-7 pb-6 pt-9">
       <TopBar />
       <div className="flex w-full flex-1 flex-col items-center text-center">
-        <MihrabArch>
-          <div lang="ar" dir="rtl" className="amiri text-[26px] leading-[1.2] text-gold-bright">تِلَاوَة</div>
-          <div className="font-display text-[44px] font-semibold leading-[1.1] tracking-[0.5px] text-on-lapis">Tilawiq</div>
-          <div className="eyebrow mt-1.5 text-on-lapis-muted">Ramadan khatm planner</div>
-        </MihrabArch>
+        <div className="mt-2 flex flex-col items-center">
+          <LogoMark size={168} />
+          <div lang="ar" dir="rtl" className="amiri mt-4 text-[26px] leading-[1.2] text-gold-text">تِلَاوَة</div>
+          <div className="font-display text-[46px] font-semibold leading-[1.1] tracking-[0.5px] text-ink">Tilawiq</div>
+          <div className="eyebrow mt-1.5 text-ink-muted">Ramadan khatm planner</div>
+        </div>
         <h1 className="sr-only">Tilawiq</h1>
         <p {...mo("rise", 1.2, "font-display mt-[26px] text-[27px] leading-[1.18] text-ink")}>{t("tagline")}</p>
         <p {...mo("rise", 1.35, "mt-3 max-w-[320px] text-[15px] leading-normal text-ink-muted")}>
