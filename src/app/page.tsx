@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, CalendarClock, Sparkles, WifiOff, Languages } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { MihrabArch, Star, TopBar } from "@/components/ornaments";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase/client";
@@ -26,58 +26,55 @@ export default function Landing() {
   };
 
   return (
-    <div className="arch-bg relative flex min-h-dvh flex-col items-center overflow-hidden px-5 pb-10 pt-8">
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-gold/10 blur-3xl" />
-      <div className="rise relative z-10 flex w-full max-w-md flex-1 flex-col items-center text-center">
-        <Image src="/brand/logo.jpg" alt="Tilawiq — open Mushaf under a gold mihrab with a crescent moon" width={300} height={300} priority className="h-auto w-[68%] max-w-[280px] rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(0,0,0,.7)] ring-1 ring-gold/30" />
+    <div className="app-shell relative items-center overflow-hidden px-7 pb-6 pt-9">
+      <TopBar />
+      <div className="rise flex w-full flex-1 flex-col items-center text-center">
+        <MihrabArch>
+          <div lang="ar" dir="rtl" className="amiri text-[26px] leading-[1.2] text-gold-bright">تِلَاوَة</div>
+          <div className="font-display text-[44px] font-semibold leading-[1.1] tracking-[0.5px] text-on-lapis">Tilawiq</div>
+          <div className="eyebrow mt-1.5 text-on-lapis-muted">Ramadan khatm planner</div>
+        </MihrabArch>
         <h1 className="sr-only">Tilawiq</h1>
-        <p className="font-display mt-6 text-2xl leading-snug text-cream">{t("tagline")}</p>
-        <p className="mt-3 max-w-sm text-sm text-muted-foreground">
+        <p className="font-display mt-[26px] text-[27px] leading-[1.18] text-ink">{t("tagline")}</p>
+        <p className="mt-3 max-w-[320px] text-[15px] leading-normal text-ink-muted">
           An AI planner that fits a full Quran completion into your real Ramadan routine — and re-plans automatically whenever life gets in the way.
         </p>
 
-        <div className="mt-7 flex w-full flex-col gap-3">
-          {onboarded ? (
-            <Link href="/today" className="block">
-              <Button size="lg" className="pulse-gold h-12 w-full text-base font-semibold">
-                {name ? `Continue, ${name.split(" ")[0]}` : "Continue"} <ArrowRight className="ms-1 size-4" />
+        <div className="mt-6 flex w-full flex-col gap-2.5">
+          {onboarded && (
+            <Link href="/today" className="block !no-underline">
+              <Button size="lg" className="h-[52px] w-full text-base">
+                {name ? `Continue, ${name.split(" ")[0]}` : "Continue"} <ArrowRight className="size-4 rtl:rotate-180" />
               </Button>
             </Link>
-          ) : null}
-          <Button size="lg" variant={onboarded ? "outline" : "default"} className={onboarded ? "h-12 w-full text-base" : "pulse-gold h-12 w-full text-base font-semibold"} onClick={demo} disabled={busy}>
-            <Sparkles className="me-1 size-4" /> {t("try_demo")}
+          )}
+          <Button size="lg" variant={onboarded ? "outline" : "default"} className="h-[52px] w-full text-base" onClick={demo} disabled={busy}>
+            {!onboarded && <Star size={16} fill="var(--gold-bright)" stroke="var(--gold-bright)" strokeWidth={0} />} {t("try_demo")}
           </Button>
-          <Link href="/onboarding" className="block">
-            <Button size="lg" variant="outline" className="h-12 w-full border-gold/50 text-base text-gold-soft hover:bg-gold/10">
+          <Link href="/onboarding" className="block !no-underline">
+            <Button size="lg" variant="outline" className="h-[52px] w-full text-base">
               {onboarded ? "Start a new plan" : t("get_started")}
             </Button>
           </Link>
-          {supabaseConfigured && !signedIn && (
-            <Link href="/login" className="text-sm text-gold underline underline-offset-4">Already have an account? Sign in</Link>
-          )}
-          <p className="text-xs text-muted-foreground">The demo is a pre-loaded student on Day 12 who is a little behind — tap through the catch-up flow.</p>
         </div>
+        {supabaseConfigured && !signedIn && (
+          <Link href="/login" className="mt-3.5 text-sm font-medium">Already have an account? Sign in</Link>
+        )}
+        <p className="mt-3 max-w-[320px] text-xs text-ink-muted">The demo is a pre-loaded student on Day 12 who is a little behind — tap through the catch-up flow.</p>
 
-        <ul className="mt-8 grid w-full grid-cols-2 gap-2 text-left text-xs text-muted-foreground">
-          {[
-            [CalendarClock, "Plans around Sehri, prayers, class and work"],
-            [Sparkles, "Re-plans when you miss a day — still done by day 30"],
-            [WifiOff, "Works offline: Quran text is bundled"],
-            [Languages, "English · اردو · Roman Urdu"],
-          ].map(([Icon, text], i) => {
-            const I = Icon as typeof Sparkles;
-            return (
-              <li key={i} className="flex items-start gap-2 rounded-xl border border-border bg-card/60 p-3">
-                <I className="mt-0.5 size-4 shrink-0 text-gold" />
-                <span>{text as string}</span>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="mt-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 pt-8 text-xs text-ink-muted">
+          <span>English</span>
+          <span aria-hidden="true" className="text-gold">✦</span>
+          <span lang="ur" className="amiri text-sm">اردو</span>
+          <span aria-hidden="true" className="text-gold">✦</span>
+          <span>Roman Urdu</span>
+          <span aria-hidden="true" className="text-gold">✦</span>
+          <span>Works offline</span>
+        </div>
+        <p className="mt-3 text-[11px] text-ink-muted">
+          Quran text: Tanzil Project · <Link href="/credits" className="underline underline-offset-2">Credits</Link>
+        </p>
       </div>
-      <p className="relative z-10 mt-8 text-[11px] text-muted-foreground">
-        Quran text: Tanzil Project · <Link href="/credits" className="underline underline-offset-2">Credits</Link>
-      </p>
     </div>
   );
 }

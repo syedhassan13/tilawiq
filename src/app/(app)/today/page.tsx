@@ -1,22 +1,33 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { BookOpen, CalendarPlus, CheckCircle2, Clock, FastForward, Flame, HandHeart, Moon, PenLine, Undo2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { CatchUpSheet } from "@/components/catchup-sheet";
 import { BusyDialog } from "@/components/busy-dialog";
 import { MarkManualDialog } from "@/components/mark-manual-dialog";
-import { Panel, Pill, ProgressRing, SectionTitle } from "@/components/ui-kit";
+import { DayStrip } from "@/components/day-strip";
+import { Diamond, Moon, Star } from "@/components/ornaments";
+import { Panel, Eyebrow, SectionTitle } from "@/components/ui-kit";
 import { advanceDay, getAchievements, undoLog } from "@/lib/actions";
 import { useApp } from "@/lib/use-app";
 import { useT } from "@/lib/i18n";
 import { pagesIn } from "@/lib/engine/quran";
-import { dayStatus } from "@/lib/planning";
+import { dayStatus, prayersFn } from "@/lib/planning";
 import { fmtClock, fmtDur, paraRukuLabel, rangeLabel } from "@/lib/describe";
 import { fmtHours } from "@/lib/engine";
 import { useStore } from "@/lib/store";
 import { SaveAccountBanner } from "@/components/save-account-banner";
+
+/** Hijri year of the Ramadan being planned, from the user's Day 1 (falls back to nothing if Intl lacks the calendar). */
+function ramadanYear(startISO: string): string | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { year: "numeric" }).formatToParts(new Date(`${startISO}T12:00:00`));
+    return parts.find((p) => p.type === "year")?.value ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export default function TodayPage() {
   const app = useApp();
@@ -25,8 +36,10 @@ export default function TodayPage() {
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState(false);
   const logs = useStore((s) => s.logs);
+  const prefs = useStore((s) => s.settings.prefs);
 
   const { core, plan, done, today, todayNo } = app;
+  const prayers = useMemo(() => prayersFn(app.profile)(app.todayISO), [app.profile, app.todayISO]);
   if (!core || !plan || !done) return null;
   const meta = core.meta;
   const name = app.profile.name.split(" ")[0];
@@ -36,137 +49,182 @@ export default function TodayPage() {
   const nextBadge = getAchievements().filter((a) => !a.earned).sort((x, y) => y.progress - x.progress)[0];
   const todayLogs = logs.filter((l) => l.date === app.todayISO).slice(-3).reverse();
   const behindMsg = app.behind > 0;
+  const year = ramadanYear(app.settings.startDate);
+  const sessionsDone = today ? today.sessions.filter((x) => x.from >= 0 && done.slice(x.from, x.to + 1).every((v) => v)).length : 0;
+  const sessionCount = today?.sessions.length ?? 0;
+  const moonDay = Math.max(1, Math.min(30, todayNo));
 
   return (
-    <div className="rise space-y-4 pb-4">
+    <div className="rise flex flex-col gap-4 pb-4">
       <header className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted-foreground">{t("welcome")}{name ? `, ${name}` : ""}</p>
-          <h1 className="font-display text-3xl text-cream">{countdown ? `Ramadan in ${countdown} day${countdown > 1 ? "s" : ""}` : app.finished ? "Ramadan complete" : `${t("day")} ${app.todayNo} ${t("of30")}`}</h1>
+        <div className="flex flex-col gap-1">
+          {!countdown && year && <Eyebrow tone="vermillion">{app.dayIdx} Ramadan {year}</Eyebrow>}
+          <p className="text-base text-ink">{t("welcome")}{name ? <>, <span className="font-semibold">{name}</span></> : ""}</p>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          {app.streak.streak > 0 && <Pill tone="gold"><Flame className="size-3.5" /> {app.streak.streak} {t("days")}</Pill>}
-          {app.isDemo && <Pill>demo account</Pill>}
+        <div className="flex flex-col items-end gap-1.5">
+          {app.streak.streak > 0 && (
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gold px-2.5 text-[13px] font-semibold text-ink">
+              <Star size={14} fill="var(--gold)" stroke="var(--gold)" strokeWidth={0} /> {app.streak.streak} {t("days")}
+            </span>
+          )}
+          {app.isDemo && <span className="text-[11px] text-ink-muted">demo account</span>}
         </div>
       </header>
 
       <SaveAccountBanner />
 
+      {/* hero */}
+      <section className="relative rounded-lg bg-lapis px-[18px] pb-[18px] pt-5 text-on-lapis" aria-label={t("today_target")}>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-sm border border-gold-line" />
+        {today && st && today.ayahCount > 0 ? (
+          <>
+            <div className="relative flex items-center gap-4">
+              <Moon day={moonDay} label={`Moon on night ${moonDay} of Ramadan`} />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="font-display text-[32px] font-semibold leading-[1.05]">
+                  {t("day")} {app.dayIdx} <span className="text-xl font-normal text-on-lapis-muted">{t("of30")}</span>
+                </div>
+                <div className="bidi mt-1 text-[15px] font-medium">{pagesIn(meta, today.from, today.to).toFixed(1)} {t("pages")} · {fmtDur(today.minutes)}</div>
+                <div className="text-[13px] text-gold-bright">{rangeLabel(meta, today.from, today.to)}</div>
+                <div className="text-xs text-on-lapis-muted">{paraRukuLabel(meta, today.from, today.to)}</div>
+              </div>
+            </div>
+            <div className="relative mt-4 flex items-center gap-2 border-t border-dashed border-gold-line/60 pt-3.5">
+              <div className="flex-1 text-xs text-on-lapis-muted">Today&apos;s sittings · {sessionsDone} of {sessionCount} done</div>
+              <div className="flex gap-1.5" aria-hidden="true">
+                {today.sessions.map((x, i) => (
+                  <Diamond key={i} filled={x.from >= 0 && done.slice(x.from, x.to + 1).every((v) => v)} />
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="relative flex items-center gap-4">
+            <Moon day={moonDay} label={`Moon on night ${moonDay} of Ramadan`} />
+            <div className="min-w-0">
+              <p className="font-display text-2xl leading-tight">{countdown ? "Your plan is ready" : "Nothing scheduled today"}</p>
+              <p className="mt-1 text-[13px] text-on-lapis-muted">{countdown ? "Your first reading is on Day 1. Tap the plan to preview it." : "This is a buffer day — a little slack so life can happen."}</p>
+            </div>
+          </div>
+        )}
+      </section>
+
       {behindMsg && (
-        <button type="button" onClick={() => setCatchUp(true)} className="pulse-gold flex w-full items-center gap-3 rounded-2xl border border-gold/60 bg-gold/10 p-3.5 text-start">
-          <HandHeart className="size-7 shrink-0 text-gold" />
-          <span className="flex-1">
-            <span className="block font-display text-lg text-cream">{t("behind")} by ~{Math.max(1, Math.round(app.behindPages))} pages</span>
-            <span className="block text-xs text-muted-foreground">No worries — see 3 gentle ways to catch up. You can still finish by day 30.</span>
-          </span>
-          <span className="text-sm font-semibold text-gold">{t("catch_up")} →</span>
-        </button>
+        <div className="flex items-start gap-3 border-y border-vermillion bg-vellum py-3.5 ps-3 pe-3.5">
+          <div aria-hidden="true" className="amiri text-[26px] leading-none text-vermillion">۞</div>
+          <div className="flex flex-1 flex-col gap-1.5">
+            <p className="text-[15px] font-semibold text-ink">{t("behind")} by ~{Math.max(1, Math.round(app.behindPages))} pages</p>
+            <p className="text-[13px] leading-snug text-ink-muted">No worries — see 3 gentle ways to catch up. You can still finish by day 30.</p>
+            <button type="button" onClick={() => setCatchUp(true)} className="w-fit py-1 text-start text-sm font-semibold text-vermillion hover:text-vermillion-deep">
+              {t("catch_up")} →
+            </button>
+          </div>
+        </div>
       )}
 
-      {today && st && today.ayahCount > 0 ? (
-        <Panel className="flex items-center gap-4">
-          <ProgressRing value={st.frac} size={112}>
-            <span className="font-display text-2xl text-cream">{Math.round(st.frac * 100)}%</span>
-            <span className="text-[10px] text-muted-foreground">today</span>
-          </ProgressRing>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs uppercase tracking-wide text-gold">{t("today_target")}</p>
-            <p className="font-display text-xl leading-tight text-cream">{pagesIn(app.core!.meta, today.from, today.to).toFixed(1)} {t("pages")} · {fmtDur(today.minutes)}</p>
-            <p className="mt-1 text-sm text-cream/90">{rangeLabel(meta, today.from, today.to)}</p>
-            <p className="text-xs text-muted-foreground">{paraRukuLabel(meta, today.from, today.to)}</p>
-          </div>
-        </Panel>
-      ) : (
-        <Panel className="text-center">
-          <Moon className="mx-auto size-8 text-gold" />
-          <p className="mt-1 font-display text-xl text-cream">{countdown ? "Your plan is ready" : "Nothing scheduled today"}</p>
-          <p className="text-sm text-muted-foreground">{countdown ? "Your first reading is on Day 1. Tap the plan to preview it." : "This is a buffer day — a little slack so life can happen."}</p>
-        </Panel>
-      )}
+      {/* your day */}
+      <section className="flex flex-col gap-2.5" aria-label="Your day">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-[19px] text-ink">Your day</h2>
+          <span className="text-xs text-ink-muted">Sehri to Taraweeh</span>
+        </div>
+        <DayStrip
+          {...prayers}
+          sehriLead={prefs.sehriLead}
+          taraweeh={prefs.taraweeh ? { start: prayers.isha + prefs.taraweehOffset, end: prayers.isha + prefs.taraweehOffset + prefs.taraweehDuration } : null}
+          sessions={(today?.sessions ?? []).filter((x) => x.from >= 0).map((x) => ({ start: x.start, end: x.end }))}
+          labels={{ fajr: "Fajr", dhuhr: "Dhuhr", asr: "Asr", isha: "Isha", iftar: "Iftar", taraweeh: "Taraweeh", sehri: "Sehri" }}
+        />
+      </section>
 
       {nextSession && today && (
-        <Panel>
-          <div className="flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wide text-gold">{t("next_session")}</p>
-            <Pill><Clock className="size-3" /> {fmtClock(nextSession.start)} – {fmtClock(nextSession.end)}</Pill>
+        <section className="flex flex-col gap-3 rounded-lg border border-rule bg-vellum p-4">
+          <div className="flex items-center justify-between gap-2">
+            <Eyebrow>{t("next_session")}</Eyebrow>
+            <div dir="ltr" className="text-[13px] font-medium text-ink">{fmtClock(nextSession.start)} – {fmtClock(nextSession.end)}</div>
           </div>
-          <p className="mt-1 font-display text-xl text-cream">{rangeLabel(meta, nextSession.from, nextSession.to)}</p>
-          <p className="text-xs text-muted-foreground">{paraRukuLabel(meta, nextSession.from, nextSession.to)} · {pagesIn(meta, nextSession.from, nextSession.to).toFixed(1)} {t("pages")}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Link href={`/reader?from=${nextSession.from}&to=${nextSession.to}`}>
-              <Button className="h-11 w-full font-semibold"><BookOpen className="me-1 size-4" /> {t("start_reading")}</Button>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="font-display text-[22px] leading-tight text-ink">{rangeLabel(meta, nextSession.from, nextSession.to)}</p>
+            </div>
+            <p className="text-[13px] text-ink-muted">{paraRukuLabel(meta, nextSession.from, nextSession.to)} · {pagesIn(meta, nextSession.from, nextSession.to).toFixed(1)} {t("pages")}</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href={`/reader?from=${nextSession.from}&to=${nextSession.to}`} className="flex-1 !no-underline">
+              <Button className="h-12 w-full">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold-bright)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z" /><path d="M12 6v13" /></svg>
+                {t("start_reading")}
+              </Button>
             </Link>
-            <Button variant="outline" className="h-11 border-gold/40 text-gold-soft" onClick={() => setManual(true)}>
-              <PenLine className="me-1 size-4" /> {t("read_in_mushaf")}
-            </Button>
+            <Button variant="outline" className="h-12 flex-1 text-sm" onClick={() => setManual(true)}>{t("read_in_mushaf")}</Button>
           </div>
-        </Panel>
+        </section>
       )}
 
       {today && today.sessions.length > 0 && (
-        <>
-          <SectionTitle>Today&apos;s sessions</SectionTitle>
-          <ul className="space-y-2">
+        <section className="flex flex-col">
+          <h2 className="mb-1.5 font-display text-[19px] text-ink">Today&apos;s sittings</h2>
+          <ul className="ruled">
             {today.sessions.map((s, i) => {
               const total = s.to - s.from + 1;
               const d = done.slice(s.from, s.to + 1).reduce((a, b) => a + b, 0);
               const complete = d >= total;
               return (
-                <li key={i} className={`flex items-center gap-3 rounded-xl border p-3 ${complete ? "border-emerald-400/30 bg-emerald-500/10" : "border-border bg-card/70"}`}>
-                  {complete ? <CheckCircle2 className="size-5 text-emerald-300" /> : <span className="grid size-5 place-items-center rounded-full border border-gold/50 text-[10px] text-gold">{i + 1}</span>}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-cream">{rangeLabel(meta, s.from, s.to)}</p>
-                    <p className="text-xs text-muted-foreground">{fmtClock(s.start)} – {fmtClock(s.end)} · {s.kind.replace("_", " ")}</p>
+                <li key={i} className="flex min-h-[60px] items-center gap-3">
+                  <Star size={30} fill={complete ? "var(--gold)" : "none"} stroke="var(--gold)" label={complete ? `Sitting ${i + 1}, done` : undefined}>
+                    <span className="text-xs font-semibold text-ink">{i + 1}</span>
+                  </Star>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <p className="text-[15px] font-semibold text-ink">{rangeLabel(meta, s.from, s.to)}</p>
+                    <p className="text-xs text-ink-muted">{fmtClock(s.start)} – {fmtClock(s.end)} · {s.kind.replace("_", " ")}</p>
                   </div>
-                  {!complete && (
-                    <Link href={`/reader?from=${s.from}&to=${s.to}`} className="text-xs font-medium text-gold underline underline-offset-2">Read</Link>
+                  {complete ? (
+                    <span className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">Done</span>
+                  ) : (
+                    <Link href={`/reader?from=${s.from}&to=${s.to}`} className="px-1 py-3 text-sm font-semibold">Read</Link>
                   )}
                 </li>
               );
             })}
           </ul>
-        </>
+        </section>
       )}
 
-      <SectionTitle>Life happens</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" className="h-14 justify-start gap-2 border-border bg-card/70" onClick={() => setBusy(true)}>
-          <CalendarPlus className="size-5 text-gold" /> <span className="text-start leading-tight">{t("busy_day")}<span className="block text-[11px] text-muted-foreground">e.g. a wedding</span></span>
-        </Button>
-        <Button variant="outline" className="h-14 justify-start gap-2 border-border bg-card/70" onClick={() => setCatchUp(true)}>
-          <HandHeart className="size-5 text-gold" /> <span className="text-start leading-tight">{t("catch_up")}<span className="block text-[11px] text-muted-foreground">see options</span></span>
-        </Button>
+        <button type="button" onClick={() => setBusy(true)} className="flex flex-col gap-1 rounded-lg border border-rule p-3.5 text-start">
+          <Eyebrow className="!text-[11px] tracking-[1.6px]">Life happens</Eyebrow>
+          <span className="text-[15px] font-semibold text-ink">{t("busy_day")}</span>
+          <span className="text-xs text-ink-muted">e.g. a wedding</span>
+        </button>
+        <button type="button" onClick={() => setCatchUp(true)} className="flex flex-col gap-1 rounded-lg border border-rule p-3.5 text-start">
+          <Eyebrow className="!text-[11px] tracking-[1.6px]">Fell behind</Eyebrow>
+          <span className="text-[15px] font-semibold text-ink">{t("catch_up")}</span>
+          <span className="text-xs text-ink-muted">see options</span>
+        </button>
       </div>
       {app.isDemo && (
-        <Button variant="ghost" className="w-full text-xs text-muted-foreground" onClick={() => { advanceDay(1); toast("Jumped to tomorrow (demo time-travel). Unread days now count as missed."); }}>
-          <FastForward className="me-1 size-4" /> Demo: skip to the next day
+        <Button variant="ghost" className="w-full text-xs text-ink-muted" onClick={() => { advanceDay(1); toast("Jumped to tomorrow (demo time-travel). Unread days now count as missed."); }}>
+          Demo: skip to the next day
         </Button>
       )}
 
-      <Panel className="flex items-center gap-3">
-        <Flame className="size-8 text-gold" />
-        <div className="flex-1">
-          <p className="font-display text-lg text-cream">{t("streak")}: {app.streak.streak} {t("days")}</p>
-          <p className="text-xs text-muted-foreground">{app.streak.graceUsed ? "A grace day kept your streak alive. " : "One missed day a week is forgiven. "}{nextBadge ? `Next badge: ${nextBadge.title} (${Math.round(nextBadge.progress * 100)}%)` : "All badges earned!"}</p>
-        </div>
-        <Link href="/progress" className="text-xs text-gold underline underline-offset-2">Details</Link>
-      </Panel>
-
-      <p className="px-1 text-center text-xs text-muted-foreground">
+      <p className="text-center text-xs leading-relaxed text-ink-muted">
+        {app.streak.graceUsed ? "A grace day kept your streak alive. " : "One missed day a week is forgiven. "}
+        {nextBadge ? `Next badge: ${nextBadge.title} (${Math.round(nextBadge.progress * 100)}%)` : "All badges earned!"}{" · "}
+        <Link href="/progress" className="underline underline-offset-2">Details</Link>
+        <br />
         Overall: {app.doneCount.toLocaleString()} of {meta.total.toLocaleString()} ayahs · {fmtHours(plan.requiredMin)} planned · finishing day {plan.finishDay}
       </p>
 
       {todayLogs.length > 0 && (
-        <div className="space-y-1 px-1">
+        <ul className="ruled">
           {todayLogs.map((l) => (
-            <div key={l.id} className="flex items-center justify-between text-xs text-muted-foreground">
+            <li key={l.id} className="flex min-h-11 items-center justify-between gap-2 text-xs text-ink-muted">
               <span>Logged {rangeLabel(meta, l.from, l.to)} ({l.source === "mushaf" ? "Mushaf" : "in-app"})</span>
-              <button type="button" className="inline-flex items-center gap-1 text-gold" onClick={() => { undoLog(l.id); toast("Undone"); }}>
-                <Undo2 className="size-3" /> undo
-              </button>
-            </div>
+              <button type="button" className="py-2 font-semibold text-vermillion" onClick={() => { undoLog(l.id); toast("Undone"); }}>undo</button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       <CatchUpSheet open={catchUp} onOpenChange={setCatchUp} />
