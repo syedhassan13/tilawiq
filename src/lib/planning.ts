@@ -1,6 +1,6 @@
 import { pageWeights } from "./engine/quran";
 import { DEFAULT_PREFS, RAMADAN_DAYS, atomMinutes, capacities, dayInputs, diffDays, makeIndex, plan, replan, type DayCapacity, type PlanResult, type PlannedDay, type QuranIndex, type QuranMeta, type QuranWeights, type ReplanResult, type CatchUpOption } from "./engine";
-import { cityById, prayerMinutes } from "./prayer";
+import { cityOf, prayerMinutes } from "./prayer";
 import type { DataSnapshot, Profile, ProgressLog, Settings, StoredPlan } from "./app-types";
 
 export interface Core {
@@ -12,11 +12,11 @@ export const makeCore = (meta: QuranMeta, weights: QuranWeights): Core => ({ met
 
 export interface PlanContext extends DataSnapshot {
   core: Core;
-  profile: Pick<Profile, "cityId" | "method" | "madhab" | "adjust" | "transLang">;
+  profile: Pick<Profile, "cityId" | "city" | "method" | "madhab" | "adjust" | "transLang">;
   settings: Settings;
 }
 
-export const prayersFn = (p: PlanContext["profile"]) => (iso: string) => prayerMinutes(iso, cityById(p.cityId), { method: p.method, madhab: p.madhab, adjust: p.adjust });
+export const prayersFn = (p: PlanContext["profile"]) => (iso: string) => prayerMinutes(iso, cityOf(p), { method: p.method, madhab: p.madhab, adjust: p.adjust });
 
 /** Capacity for each day from `fromDay` to 30 (buffer days are the last `bufferDays`). */
 export function daysFrom(ctx: PlanContext, fromDay: number): DayCapacity[] {

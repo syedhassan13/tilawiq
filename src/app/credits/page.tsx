@@ -7,7 +7,8 @@ const ROWS: [string, string, string][] = [
   ["English translation", "Saheeh International (via Tanzil)", "Translators' copyright. Tanzil: non-commercial use only — swap to Quran Foundation-licensed editions before commercial launch."],
   ["Urdu translation", "Fateh Muhammad Jalandhry (via Tanzil)", "Same terms as above."],
   ["Tafsir (lazy-loaded)", "Al-Mukhtasar (Tafsir Center for Quranic Studies), Tazkirul Quran (Wahiduddin Khan), Ibn Kathir, Al-Jalalayn, As-Saadi (Urdu), Bayan ul Quran (Dr. Israr Ahmad)", "Served through github.com/spa5k/tafsir_api (sources: QUL, quran.com, altafsir.com). Each edition keeps its publisher's licence."],
-  ["Prayer times", "adhan-js (Batoul Apps)", "Computed on your device. Karachi method, Hanafi Asr by default. Cross-checked against the Aladhan API."],
+  ["Prayer times", "adhan-js (Batoul Apps)", "Computed on your device from your city. The method and Asr (Hanafi or Shafi'i) are set from your country and you can change them. Cross-checked against the Aladhan API."],
+  ["Countries and cities", "GeoNames — geonames.org", "CC BY 4.0. Cities with 15,000+ people, with their position and time zone, used to work out prayer times anywhere in the world."],
   ["Fonts", "Amiri Quran, Noto Nastaliq Urdu, Cormorant Garamond, Geist", "SIL OFL / Apache — via Google Fonts."],
   ["AI", "Google Gemini Flash-Lite, Groq (free tiers), optional paid model", "AI only turns your words into routine times and rewords catch-up options. It never generates Quran text, translation or tafsir, and never does the scheduling maths."],
 ];

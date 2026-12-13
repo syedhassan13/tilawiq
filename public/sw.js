@@ -32,7 +32,7 @@ self.addEventListener("fetch", (e) => {
     if (url.pathname.startsWith("/api/tafsir/")) e.respondWith(staleWhileRevalidate(DATA, req));
     return;
   }
-  if (url.pathname.startsWith("/quran/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
+  if (url.pathname.startsWith("/quran/") || url.pathname.startsWith("/geo/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     e.respondWith(staleWhileRevalidate(DATA, req));
     return;
   }
