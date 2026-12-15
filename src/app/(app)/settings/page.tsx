@@ -55,11 +55,13 @@ export default function SettingsPage() {
     try {
       const sub = await subscribePush();
       const { data } = (await sb?.auth.getSession()) ?? { data: { session: null } };
-      await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json", ...(data.session ? { authorization: `Bearer ${data.session.access_token}` } : {}) }, body: JSON.stringify({ subscription: sub }) });
+      const response = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json", ...(data.session ? { authorization: `Bearer ${data.session.access_token}` } : {}) }, body: JSON.stringify({ subscription: sub }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok || (data.session && !result.stored)) throw new Error("Could not register reminders. Please retry.");
       set({ reminders: { ...reminders, enabled: true } });
       localStorage.setItem("tilawiq-push-sub", JSON.stringify(sub));
       if (sb && plan && core && data.session) await syncServerReminders(sb, plan, core.meta, app.dayIdx, reminders.leadMin);
-      toast.success("Reminders are on");
+      toast.success(result.stored ? "Reminders are on" : "Local reminders are on while the app is open");
     } catch (e) {
       // in-app reminders still work when only the Notification permission is granted
       toast.error((e as Error).message);
@@ -128,9 +130,9 @@ export default function SettingsPage() {
         </Button>
       )}
 
-      <SectionTitle>You</SectionTitle>
+      <SectionTitle>{profile.uiLang === "ur" ? "آپ" : "You"}</SectionTitle>
       <Panel className="space-y-4">
-        <Field label="Name"><TextInput value={profile.name} onChange={(e) => upProfile({ name: e.target.value })} maxLength={30} /></Field>
+        <Field label={profile.uiLang === "ur" ? "نام" : "Name"}><TextInput value={profile.name} onChange={(e) => upProfile({ name: e.target.value })} maxLength={30} /></Field>
         <div>
           <p className="mb-1.5 text-sm font-medium text-ink">{t("language")}</p>
           <div className="flex gap-2">
@@ -139,7 +141,7 @@ export default function SettingsPage() {
           </div>
         </div>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-ink">Translation</p>
+          <p className="mb-1.5 text-sm font-medium text-ink">{profile.uiLang === "ur" ? "ترجمہ" : "Translation"}</p>
           <div className="flex gap-2">
             <Chip active={profile.transLang === "en"} onClick={() => upProfile({ transLang: "en" }, true)}>English (Saheeh Intl.)</Chip>
             <Chip active={profile.transLang === "ur"} onClick={() => upProfile({ transLang: "ur" }, true)}><span className="urdu">اردو</span> (Jalandhry)</Chip>
@@ -147,19 +149,19 @@ export default function SettingsPage() {
         </div>
       </Panel>
 
-      <SectionTitle>Prayer times</SectionTitle>
+      <SectionTitle>{profile.uiLang === "ur" ? "???? ?? ?????" : "Prayer times"}</SectionTitle>
       <Panel className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-medium text-ink">Your city</p>
+            <p className="text-sm font-medium text-ink">{profile.uiLang === "ur" ? "?? ?? ???" : "Your city"}</p>
             <p className="text-[15px] text-ink">{cityLabel(cityOf(profile))}</p>
           </div>
           <TimesButton ctx={timesCtx} />
         </div>
         <LocationPicker value={cityOf(profile)} onChange={({ city, method, madhab }) => { upProfile({ cityId: city.id, city, method, madhab }, true); toast.success(`${city.name} selected. Method and Asr set for ${city.country}.`); }} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Method"><NativeSelect value={profile.method} onChange={(v) => upProfile({ method: v as CalcMethod }, true)} options={METHODS.map((m) => ({ value: m, label: METHOD_LABEL[m] }))} /></Field>
-          <Field label="Asr"><NativeSelect value={profile.madhab} onChange={(v) => upProfile({ madhab: v as "Hanafi" | "Shafi" }, true)} options={[{ value: "Hanafi", label: "Hanafi (later)" }, { value: "Shafi", label: "Shafi'i / standard" }]} /></Field>
+          <Field label={profile.uiLang === "ur" ? "طریقہ" : "Method"}><NativeSelect value={profile.method} onChange={(v) => upProfile({ method: v as CalcMethod }, true)} options={METHODS.map((m) => ({ value: m, label: METHOD_LABEL[m] }))} /></Field>
+          <Field label={profile.uiLang === "ur" ? "عصر" : "Asr"}><NativeSelect value={profile.madhab} onChange={(v) => upProfile({ madhab: v as "Hanafi" | "Shafi" }, true)} options={[{ value: "Hanafi", label: "Hanafi (later)" }, { value: "Shafi", label: "Shafi'i / standard" }]} /></Field>
         </div>
         <p className="text-xs text-ink-muted">See every prayer on the <Link href="/namaz" className="underline underline-offset-2">Namaz page</Link>.</p>
         <div>
@@ -177,7 +179,7 @@ export default function SettingsPage() {
             ))}
           </div>
         </div>
-        <Field label="Ramadan Day 1" hint="After the moon is sighted, move it by a day.">
+        <Field label={profile.uiLang === "ur" ? "رمضان کا پہلا دن" : "Ramadan Day 1"} hint="After the moon is sighted, move it by a day.">
           <div className="flex items-center gap-2">
             <Button size="icon-sm" variant="outline" aria-label="One day earlier" onClick={() => shiftStart(-1)}><Minus className="size-4" /></Button>
             <TextInput readOnly value={settings.startDate} className="text-center" />
@@ -186,10 +188,10 @@ export default function SettingsPage() {
         </Field>
       </Panel>
 
-      <SectionTitle>Your reading plan</SectionTitle>
+      <SectionTitle>{profile.uiLang === "ur" ? "????? ?? ??????" : "Your reading plan"}</SectionTitle>
       <Panel className="space-y-4">
-        <Field label="Goal"><NativeSelect value={settings.mode} onChange={(v) => upSettings({ mode: v as Mode })} options={[{ value: "recitation", label: "Recitation only" }, { value: "tarjuma", label: "With Tarjuma" }, { value: "tafsir", label: "Tarjuma + Tafseer" }]} /></Field>
-        <Field label="Split days by"><NativeSelect value={settings.granularity} onChange={(v) => upSettings({ granularity: v as Granularity })} options={[{ value: "page", label: "Page" }, { value: "ruku", label: "Ruku (ع)" }]} /></Field>
+        <Field label={profile.uiLang === "ur" ? "ہدف" : "Goal"}><NativeSelect value={settings.mode} onChange={(v) => upSettings({ mode: v as Mode })} options={[{ value: "recitation", label: "Recitation only" }, { value: "tarjuma", label: "With Tarjuma" }, { value: "tafsir", label: "Tarjuma + Tafseer" }]} /></Field>
+        <Field label={profile.uiLang === "ur" ? "تقسیم" : "Split days by"}><NativeSelect value={settings.granularity} onChange={(v) => upSettings({ granularity: v as Granularity })} options={[{ value: "page", label: "Page" }, { value: "ruku", label: "Ruku (ع)" }]} /></Field>
         <Field label={`Share of free time for the Quran: ${Math.round(settings.prefs.share * 100)}%`}>
           <Slider value={[Math.round(settings.prefs.share * 100)]} min={20} max={80} step={5} onValueChange={(v) => upPrefs({ share: (Array.isArray(v) ? v[0] : v) / 100 })} aria-label="Share of free time" />
         </Field>
@@ -217,7 +219,7 @@ export default function SettingsPage() {
             <p className="font-medium text-ink"><Bell className="me-1 inline size-4 text-gold-text" /> Reading reminders</p>
             <p className="text-xs text-ink-muted">Notified before each planned session.</p>
           </div>
-          <Switch checked={reminders.enabled} onCheckedChange={(c) => (c ? enableReminders() : set({ reminders: { ...reminders, enabled: false } }))} aria-label="Reminders" />
+          <Switch disabled={app.isDemo} checked={reminders.enabled} onCheckedChange={(c) => (c ? enableReminders() : set({ reminders: { ...reminders, enabled: false } }))} aria-label="Reminders" />
         </div>
         <Field label={`Remind me ${reminders.leadMin} min before`}>
           <Slider value={[reminders.leadMin]} min={0} max={30} step={5} onValueChange={(v) => set({ reminders: { ...reminders, leadMin: Array.isArray(v) ? v[0] : v } })} aria-label="Reminder lead time" />
@@ -232,7 +234,7 @@ export default function SettingsPage() {
         <p className="text-[11px] text-ink-muted">The calendar file works on every phone (iOS included) and fires even when the app is closed.</p>
       </Panel>
 
-      <SectionTitle>Account</SectionTitle>
+      <SectionTitle>{profile.uiLang === "ur" ? "اکاؤنٹ" : "Account"}</SectionTitle>
       <Panel className="space-y-3">
         {!sb ? (
           <p className="text-sm text-ink-muted"><Cloud className="me-1 inline size-4" /> Accounts are not enabled on this deployment. Everything is saved on this device.</p>
@@ -259,7 +261,7 @@ export default function SettingsPage() {
         )}
       </Panel>
 
-      <SectionTitle>Premium</SectionTitle>
+      <SectionTitle>{profile.uiLang === "ur" ? "پریمیم" : "Premium"}</SectionTitle>
       <Panel className="space-y-2">
         <p className="text-sm text-ink"><Sparkles className="me-1 inline size-4 text-gold-text" /> Ramadan Pass — a stronger AI model for chat re-planning, voice input and grounded reflections.</p>
         {premiumFlag ? (
@@ -272,9 +274,9 @@ export default function SettingsPage() {
         )}
       </Panel>
 
-      <SectionTitle>Data</SectionTitle>
+      <SectionTitle>{profile.uiLang === "ur" ? "معلومات" : "Data"}</SectionTitle>
       <Panel className="space-y-2">
-        <Button variant="outline" className="w-full" onClick={() => { loadDemo(); toast.success("Demo account loaded"); router.push("/today"); }}>Load the demo account</Button>
+        <Button variant="outline" className="w-full" onClick={() => { loadDemo(); toast.success("Demo account loaded"); router.push("/today"); }}>{profile.uiLang === "ur" ? "???? ?????? ??????" : "Load the demo account"}</Button>
         <Button variant="outline" className="w-full text-vermillion" onClick={() => { if (confirm("Delete all your plans and progress from this device?")) { signOutLocal(); router.push("/"); } }}><Trash2 className="me-1 size-4" /> Erase everything on this device</Button>
         {cloud.userId && (
           <Button variant="outline" className="w-full text-vermillion" disabled={busy} onClick={deleteAccount}>

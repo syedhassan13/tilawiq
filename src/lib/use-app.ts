@@ -22,6 +22,6 @@ export function useApp() {
   const behind = useMemo(() => (plan && done ? behindAyahs(plan, done, dayIdx) : 0), [plan, done, dayIdx]);
   const behindPages = useMemo(() => (core && plan && done ? behindPagesExact(core.meta, plan, done, dayIdx) : 0), [core, plan, done, dayIdx]);
   const streak = useMemo(() => currentStreak(new Set(logs.map((l) => l.date)), todayISO, settings.startDate), [logs, todayISO, settings.startDate]);
-  const today = plan?.days[dayIdx - 1] ?? null;
+  const today = todayNo >= 1 && todayNo <= 30 ? plan?.days[todayNo - 1] ?? null : null;
   return { core, plan, logs, settings, profile, todayISO, todayNo, dayIdx, done, doneCount, behind, behindPages, streak, today, isDemo, started: todayNo >= 1, finished: todayNo > 30 };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PREFS, juzRange } from "@/lib/engine";
-import { buildPlan, completedSet, computeReplan, behindAyahs, dayStatus, makeCore, type PlanContext } from "@/lib/planning";
+import { applyOption, buildPlan, completedSet, computeReplan, behindAyahs, dayStatus, makeCore, type PlanContext } from "@/lib/planning";
 import { currentStreak, longestStreak, juzCompletion } from "@/lib/streak";
 import { paraRuku, paraRukuRange, rukusInPara } from "@/lib/describe";
 import { buildICS } from "@/lib/ics";
@@ -37,6 +37,9 @@ describe("plan + progress glue", () => {
     const next = buildPlan(c, done, today, plan, "x");
     expect(next.days.slice(0, 8)).toEqual(plan.days.slice(0, 8)); // past untouched
     expect(next.days.reduce((s, d) => s + d.ayahCount, 0)).toBeGreaterThan(0);
+    const accepted = applyOption(c,plan,rec,today);
+    expect(behindAyahs(accepted,done,today)).toBe(0);
+    expect(behindAyahs(accepted,done,today+1)).toBeGreaterThan(0);
     expect(rec.finishDay).toBeLessThanOrEqual(30);
   });
 });

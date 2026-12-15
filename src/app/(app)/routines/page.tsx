@@ -1,4 +1,5 @@
 "use client";
+import { assignWeekdays } from "@/lib/engine/calendar";
 import { useMemo, useState } from "react";
 import { Download, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -72,7 +73,7 @@ export default function RoutinesPage() {
     <div className="tq-stagger space-y-4 pb-4">
       <header>
         <h1 className="font-display text-[27px] leading-[1.1] text-ink">Routines</h1>
-        <p className="text-sm text-ink-muted">Create as many as you need and reuse them. Each weekday uses the first routine that lists it.</p>
+        <p className="text-sm text-ink-muted">Create as many as you need and reuse them. Assigning a weekday moves it from the previous routine. Date overrides take priority.</p>
       </header>
 
       {dirty && (
@@ -93,7 +94,7 @@ export default function RoutinesPage() {
             </button>
             {open === r.id ? (
               <div className="mt-3">
-                <RoutineEditor routine={r} times={times} onChange={(nr) => update(routines.map((x) => (x.id === r.id ? nr : x)))} onDelete={() => { update(routines.filter((x) => x.id !== r.id)); setOpen(null); }} />
+                <RoutineEditor routine={r} times={times} onChange={(nr) => update(assignWeekdays(routines, [nr]))} onDelete={() => { update(routines.filter((x) => x.id !== r.id)); setOpen(null); }} />
               </div>
             ) : (
               <Timeline blocks={r.blocks} className="mt-2" />
@@ -114,7 +115,7 @@ export default function RoutinesPage() {
       <SectionTitle>Add a routine</SectionTitle>
       <div className="flex flex-wrap gap-1.5">
         {ROUTINE_TEMPLATES.map((t) => (
-          <Chip key={t.id} onClick={() => { update([...routines, t.build()]); toast.success(`${t.name} added`); }}><Plus className="me-0.5 inline size-3" />{t.name}</Chip>
+          <Chip key={t.id} onClick={() => { update(assignWeekdays(routines, [t.build()])); toast.success(`${t.name} added`); }}><Plus className="me-0.5 inline size-3" />{t.name}</Chip>
         ))}
       </div>
       <Panel>
@@ -122,7 +123,7 @@ export default function RoutinesPage() {
         <AiRoutineImport
           ctx={times}
           onAdd={(r, prefs) => {
-            update([...routines, ...r]);
+            update(assignWeekdays(routines, r));
             const rp = toReadingPrefs(prefs);
             if (rp.length || prefs?.taraweeh) {
               set({ settings: { ...settings, prefs: { ...settings.prefs, readingPrefs: [...(settings.prefs.readingPrefs ?? []), ...rp].slice(0, 6), taraweeh: prefs?.taraweeh ?? settings.prefs.taraweeh } } });

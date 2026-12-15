@@ -120,14 +120,24 @@ export function dayStatus(day: PlannedDay, done: Uint8Array, todayNo: number): {
   return { status, done: d, total, frac };
 }
 
+// Retain missed days for history, but count an Ayah only at its latest assignment.
+function outstanding(plan: StoredPlan, done: Uint8Array, todayNo: number) {
+  const seen = done.slice();
+  const missed: number[] = [];
+  for (let k = plan.days.length - 1; k >= 0; k--) {
+    const d = plan.days[k];
+    if (!d.ayahCount || d.from < 0) continue;
+    for (let i = d.from; i <= d.to; i++) {
+      if (!seen[i] && d.dayNo < todayNo) missed.push(i);
+      seen[i] = 1;
+    }
+  }
+  return missed;
+}
+
 /** Ayahs planned for days before today that are not completed. */
 export function behindAyahs(plan: StoredPlan, done: Uint8Array, todayNo: number): number {
-  let n = 0;
-  for (const d of plan.days) {
-    if (d.dayNo >= todayNo || d.ayahCount === 0) continue;
-    n += d.to - d.from + 1 - countDone(done, d.from, d.to);
-  }
-  return n;
+  return outstanding(plan, done, todayNo).length;
 }
 
 export const AYAHS_PER_PAGE = 6236 / 604;
@@ -136,10 +146,5 @@ export const pagesOf = (ayahs: number) => ayahs / AYAHS_PER_PAGE;
 /** Exact pages still unread from days before today. */
 export function behindPagesExact(meta: QuranMeta, plan: StoredPlan, done: Uint8Array, todayNo: number): number {
   const w = pageWeights(meta);
-  let s = 0;
-  for (const d of plan.days) {
-    if (d.dayNo >= todayNo || d.ayahCount === 0) continue;
-    for (let i = d.from; i <= d.to; i++) if (!done[i]) s += w[i];
-  }
-  return s;
+  return outstanding(plan, done, todayNo).reduce((sum, i) => sum + w[i], 0);
 }

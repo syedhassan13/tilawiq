@@ -15,7 +15,7 @@ import { useApp } from "@/lib/use-app";
 import { useT } from "@/lib/i18n";
 import { useTexts } from "@/lib/quran-client";
 import { ayahIndex, juzOf, locate } from "@/lib/engine/quran";
-import { logRange } from "@/lib/actions";
+import { confirmPlanCredit, logRange } from "@/lib/actions";
 import { fmtDur, paraRuku, rangeLabel } from "@/lib/describe";
 import { useStore } from "@/lib/store";
 import { TAFSIR_EDITIONS, cleanTafsir, editionBySlug, fetchTafsir, findTafsir, type TafsirEntry } from "@/lib/tafsir";
@@ -72,6 +72,7 @@ function ReaderInner() {
     (upTo: number) => {
       if (!range) return;
       const minutes = (Date.now() - started.current) / 60000;
+      if (!confirmPlanCredit()) return;
       const r = logRange(range[0], upTo, "app", minutes);
       started.current = Date.now();
       toast.success(upTo >= range[1] ? "Marked as read — JazakAllah khair!" : "Progress saved up to here");
@@ -109,7 +110,7 @@ function ReaderInner() {
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="rtl:rotate-180"><path d="M15 5l-7 7 7 7" /></svg>
           </Link>
           <div className="flex min-w-0 flex-1 flex-col">
-            <h1 className="truncate font-display text-[19px] leading-tight text-ink">{title}</h1>
+            <h1 className="line-clamp-2 font-display text-[19px] leading-tight text-ink">{title}</h1>
             <p className="text-xs text-ink-muted">{doneInRange} of {count} ayahs{minutes ? ` · about ${fmtDur(minutes)}` : ""}</p>
           </div>
           <button type="button" aria-label="I read in my Mushaf" onClick={() => setManual(true)} className="flex size-11 items-center justify-center text-ink">

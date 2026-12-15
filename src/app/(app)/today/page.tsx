@@ -50,7 +50,7 @@ export default function TodayPage() {
   const nextSession = today?.sessions.find((s) => s.from >= 0 && done.slice(s.from, s.to + 1).some((x) => !x));
   const nextBadge = getAchievements().filter((a) => !a.earned).sort((x, y) => y.progress - x.progress)[0];
   const todayLogs = logs.filter((l) => l.date === app.todayISO).slice(-3).reverse();
-  const behindMsg = app.behind > 0;
+  const behindMsg = !!today && app.behind > 0;
   const year = ramadanYear(app.settings.startDate);
   const sessionsDone = today ? today.sessions.filter((x) => x.from >= 0 && done.slice(x.from, x.to + 1).every((v) => v)).length : 0;
   const sessionCount = today?.sessions.length ?? 0;
@@ -60,7 +60,7 @@ export default function TodayPage() {
     <div className="flex flex-col gap-4 pb-4">
       <header {...mo("fade", 0, "flex items-start justify-between gap-3")}>
         <div className="flex flex-col gap-1">
-          {!countdown && year && <Eyebrow tone="vermillion">{app.dayIdx} Ramadan {year}</Eyebrow>}
+          {today && year && <Eyebrow tone="vermillion">{app.dayIdx} Ramadan {year}</Eyebrow>}
           <p className="text-base text-ink">{t("welcome")}{name ? <>, <span className="font-semibold">{name}</span></> : ""}</p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
@@ -104,8 +104,8 @@ export default function TodayPage() {
           <div className="relative flex items-center gap-4">
             <Moon day={moonDay} label={`Moon on night ${moonDay} of Ramadan`} wax={mo.entering} spin />
             <div className="min-w-0">
-              <p className="font-display text-2xl leading-tight">{countdown ? "Your plan is ready" : "Nothing scheduled today"}</p>
-              <p className="mt-1 text-[13px] text-on-lapis-muted">{countdown ? "Your first reading is on Day 1. Tap the plan to preview it." : "This is a buffer day — a little slack so life can happen."}</p>
+              <p className="font-display text-2xl leading-tight">{app.finished ? "Your 30-day plan has ended" : countdown ? "Your plan is ready" : "Nothing scheduled today"}</p>
+              <p className="mt-1 text-[13px] text-on-lapis-muted">{app.finished ? "Review your progress or keep reading at your own pace." : countdown ? `Your first reading is in ${countdown} days. Open Plan to preview Day 1.` : "This is a buffer day — a little slack so life can happen."}</p>
             </div>
           </div>
         )}
@@ -116,7 +116,7 @@ export default function TodayPage() {
           <div aria-hidden="true" className="amiri tq-loop text-[26px] leading-none text-vermillion" style={{ animation: "tq-spin 40s linear infinite" }}>۞</div>
           <div className="flex flex-1 flex-col gap-1.5">
             <p className="text-[15px] font-semibold text-ink">{t("behind")} by ~{Math.max(1, Math.round(app.behindPages))} pages</p>
-            <p className="text-[13px] leading-snug text-ink-muted">No worries — see 3 gentle ways to catch up. You can still finish by day 30.</p>
+            <p className="text-[13px] leading-snug text-ink-muted">Review catch-up options and estimated finish dates.</p>
             <button type="button" onClick={() => setCatchUp(true)} className="w-fit py-1 text-start text-sm font-semibold text-vermillion hover:text-vermillion-deep">
               {t("catch_up")} →
             </button>

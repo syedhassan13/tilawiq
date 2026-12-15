@@ -75,6 +75,7 @@ function schedulePush(delay = 2500) {
 }
 
 async function adoptSession(session: Session | null): Promise<void> {
+  if (useStore.getState().isDemo) return;
   const sb = getSupabase();
   if (!sb) return;
   if (!session) {
@@ -139,6 +140,7 @@ export function initCloud(): void {
 
   useStore.subscribe((s, prev) => {
     if (applying || !useStore.getState().hydrated) return;
+    if (pushing && !s.isDemo && SYNCED_KEYS.some((k) => s[k] !== prev[k])) again = true;
     if (SYNCED_KEYS.some((k) => s[k] !== prev[k])) schedulePush();
   });
 
@@ -163,6 +165,7 @@ export async function signOutCloud(): Promise<void> {
   const sb = getSupabase();
   if (!sb) return;
   if (isDirty()) await runPush();
+  if (isDirty()) throw new Error("Your changes are still pending. Retry sync before signing out.");
   await sb.auth.signOut();
   localStorage.removeItem(OWNER_KEY);
   localStorage.removeItem(DIRTY_KEY);

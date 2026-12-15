@@ -28,6 +28,17 @@ export function routineFor(routines: Routine[], date: string, dateAssignments: R
   return routines.find((r) => r.days.includes(wd));
 }
 
+// Incoming assignments own their weekdays. Keep displaced routines reusable.
+export function assignWeekdays(existing: Routine[], incoming: Routine[]): Routine[] {
+  const taken = new Set<number>();
+  const ids = new Set(incoming.map(r => r.id));
+  return [...incoming, ...existing.filter(r => !ids.has(r.id))].map(r => {
+    const days = r.days.filter(d => !taken.has(d));
+    days.forEach(d => taken.add(d));
+    return { ...r, days };
+  });
+}
+
 export function dayInputs(args: {
   startDate: string;
   days?: number;

@@ -85,7 +85,7 @@ export default function ProgressPage() {
             <circle r="47" fill="none" strokeWidth="0.8" style={{ stroke: "var(--gold-line)" }} pointerEvents="none" />
           </svg>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-on-lapis">
-            <div className="font-display text-[28px] font-semibold leading-none tabular-nums">{pctShown}%</div>
+            <div className="font-display text-[28px] font-semibold leading-none tabular-nums">{app.doneCount > 0 && pctTarget === 0 ? "<1" : pctShown}%</div>
             <div className="mt-1 text-[10px] uppercase tracking-wider text-on-lapis-muted">of the Quran</div>
           </div>
         </div>

@@ -36,21 +36,26 @@ export async function showLocalNotification(title: string, body: string, url = "
   if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body });
 }
 
-/** Upserts the next few days of session reminders for the server-side push scheduler (pg_cron -> /api/push/cron). */
-export async function syncServerReminders(sb: SupabaseClient, plan: StoredPlan, meta: QuranMeta, todayNo: number, leadMin: number): Promise<number> {
+/** Upserts the remaining session reminders for the server-side push scheduler (pg_cron -> /api/push/cron). */
+export async function syncServerReminders(sb: SupabaseClient, plan: StoredPlan, meta: QuranMeta, todayNo: number, leadMin: number, logs: {from:number;to:number}[] = []): Promise<number> {
   const { data } = await sb.auth.getUser();
   const uid = data.user?.id;
   if (!uid) return 0;
   const rows: { user_id: string; client_key: string; fire_at: string; title: string; body: string; kind: string }[] = [];
   for (const d of plan.days) {
-    if (d.dayNo < todayNo || d.dayNo > todayNo + 3) continue;
+    if (d.dayNo < todayNo) continue;
     d.sessions.forEach((s, i) => {
+      if(s.from < 0 || logs.some(l=>l.from<=s.from && l.to>=s.to)) return;
       const [y, m, dd] = d.date.split("-").map(Number);
-      const fire = new Date(y, m - 1, dd, Math.floor((s.start - leadMin) / 60), (s.start - leadMin) % 60);
+      const fire = new Date(y, m - 1, dd, 0, s.start - leadMin);
       if (fire.getTime() > Date.now()) rows.push({ user_id: uid, client_key: `d${d.dayNo}-s${i}-v${plan.version}`, fire_at: fire.toISOString(), title: `Tilawiq · Day ${d.dayNo}`, body: `In ${leadMin} min: ${rangeLabel(meta, s.from, s.to)}`, kind: "session" });
     });
   }
-  await sb.from("reminders").delete().eq("user_id", uid).is("sent_at", null);
-  if (rows.length) await sb.from("reminders").upsert(rows, { onConflict: "user_id,client_key" });
+
+  if (rows.length) await sb.from("reminders").upsert(rows, { onConflict: "user_id,client_key" }).throwOnError();
+  const pending = await sb.from("reminders").select("id,client_key").eq("user_id",uid).eq("kind","session").is("sent_at",null).throwOnError();
+  const keys = new Set(rows.map(r=>r.client_key));
+  const obsolete = pending.data.filter(r=>!keys.has(r.client_key)).map(r=>r.id);
+  if(obsolete.length) await sb.from("reminders").delete().eq("user_id",uid).in("id",obsolete).throwOnError();
   return rows.length;
 }

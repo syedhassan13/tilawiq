@@ -40,6 +40,11 @@ export interface LogResult {
   caughtUp: boolean;
 }
 
+export function confirmPlanCredit() {
+  const n = getDayNo();
+  return (n >= 1 && n <= 30) || window.confirm(n < 1 ? "Your plan has not started. Count this reading toward it early?" : "This plan has ended. Add this reading to its history?");
+}
+
 export function logRange(from: number, to: number, source: "app" | "mushaf", minutes?: number): LogResult {
   const st = useStore.getState();
   const core = getCore();
@@ -156,7 +161,7 @@ export function loadDemo() {
   });
   const profile: Profile = { ...DEFAULT_PROFILE, name: "Ayesha (demo)", cityId: "karachi", transLang: "ur", uiLang: "en" };
   const settings: Settings = { ...DEFAULT_SETTINGS, startDate, mode: "tarjuma", granularity: "ruku", speed: 1 };
-  useStore.getState().set({ profile, settings, routines, dateAssignments: {}, overrides: [], plan: null, logs: [], earned: {}, cameBack: false, dayOffset: 0, onboarded: true, isDemo: true });
+  useStore.getState().set({ profile, settings, routines, dateAssignments: {}, overrides: [], plan: null, logs: [], earned: {}, cameBack: false, dayOffset: 0, onboarded: true, isDemo: true, reminders: { enabled: false, leadMin: 10 } });
   const plan = buildPlan({ core, profile, settings, routines, dateAssignments: {}, overrides: [] }, new Uint8Array(core.meta.total), 1, null, "Initial plan");
   // simulate 9 faithful days, a half day and one missed day so the catch-up flow is demo-ready
   const pf = prayersFn(profile);

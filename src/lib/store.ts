@@ -36,6 +36,7 @@ export interface AppState {
   hydrated: boolean;
   onboarded: boolean;
   isDemo: boolean;
+  syncedLogs: string[];
   profile: Profile;
   settings: Settings;
   routines: Routine[];
@@ -55,6 +56,7 @@ export interface AppState {
 const initial = (): Omit<AppState, "set" | "reset" | "hydrated"> => ({
   onboarded: false,
   isDemo: false,
+  syncedLogs: [],
   profile: DEFAULT_PROFILE,
   settings: DEFAULT_SETTINGS,
   routines: [],
@@ -74,11 +76,28 @@ export const useStore = create<AppState>()(
       hydrated: false,
       ...initial(),
       set: (patch) => set(patch),
-      reset: () => set({ ...initial() }),
+      reset: () => {
+        if (typeof window !== "undefined" && sessionStorage.getItem("tilawiq-state-v1-demo")) {
+          sessionStorage.removeItem("tilawiq-state-v1-demo");
+          window.location.replace("/");
+          return;
+        }
+        set({ ...initial() });
+      },
     }),
     {
       name: "tilawiq-state-v1",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => ({
+        getItem: key => sessionStorage.getItem(key + "-demo") ?? localStorage.getItem(key),
+        setItem: (key, value) => {
+          if (JSON.parse(value).state.isDemo) sessionStorage.setItem(key + "-demo", value);
+          else {
+            sessionStorage.removeItem(key + "-demo");
+            localStorage.setItem(key, value);
+          }
+        },
+        removeItem: key => localStorage.removeItem(key),
+      })),
       skipHydration: true,
       partialize: (s) => {
         const { hydrated, set, reset, ...rest } = s;

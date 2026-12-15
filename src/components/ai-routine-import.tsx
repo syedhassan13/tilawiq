@@ -72,6 +72,7 @@ export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], p
       const r = await fetch("/api/ai/parse-routine", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ text, ctx: prayer, engine: useAi ? "ai" : "rules" }) });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error ?? "Could not read that");
+      requestAnimationFrame(() => document.getElementById("parsed-routine")?.scrollIntoView({block:"center"}));
       setRes({ ...j, engine: useAi ? "ai" : "rules" });
       if (useAi && j.fellBack) toast.message("The AI did not answer, so I used the built-in reader instead.");
     } catch (e) {
@@ -107,7 +108,7 @@ export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], p
       {res && (
         <div className="space-y-3 rounded-lg border border-gold bg-vellum p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Tag tone={res.data.confidence > 0.6 ? "good" : "warn"}>{Math.round(res.data.confidence * 100)}% confident</Tag>
+            <span id="parsed-routine" /><Tag tone={res.data.confidence > 0.6 ? "good" : "warn"}>{Math.round(res.data.confidence * 100)}% confident</Tag>
             <Tag tone="gold">{res.fellBack ? "read by built-in rules" : `AI · ${res.provider.split(":")[1] ?? res.provider}`}</Tag>
           </div>
           {routines.length === 0 && <p className="text-sm text-ink-muted">No times found yet.</p>}
@@ -137,7 +138,7 @@ export function AiRoutineImport({ onAdd, ctx }: { onAdd: (routines: Routine[], p
           )}
           {routines.length > 0 && (
             <Button type="button" className="w-full" onClick={() => { onAdd(routines, res.data.preferences); setRes(null); setText(""); toast.success(`Added ${routines.length} routine${routines.length > 1 ? "s" : ""} — check the times before continuing`); }}>
-              Looks right — add {routines.length > 1 ? "these routines" : "this routine"}
+              Apply routines to these weekdays
             </Button>
           )}
         </div>

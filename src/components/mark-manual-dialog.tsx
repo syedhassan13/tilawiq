@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { juzOf, locate, ayahIndex, pageOf, pageRange } from "@/lib/engine/quran";
 import { paraRuku, paraRukuRange, pageLabel, rangeLabel, rukusInPara, paraRukuLabel } from "@/lib/describe";
-import { getDone, logRange } from "@/lib/actions";
+import { getDone, confirmPlanCredit, logRange } from "@/lib/actions";
 import { useCore } from "@/lib/quran-client";
 import { pagesIn } from "@/lib/engine/quran";
 import { Chip, Field, NativeSelect, TextInput } from "./form";
@@ -67,7 +67,8 @@ export function MarkManualDialog({ open, onOpenChange, defaultFrom, defaultTo }:
 
   if (!meta || !info) return null;
   const save = () => {
-    const r = logRange(info.a, info.b, "mushaf");
+    if (!confirmPlanCredit()) return;
+      const r = logRange(info.a, info.b, "mushaf");
     toast.success(`Marked ${info.count} ayahs (${pagesIn(meta, info.a, info.b).toFixed(1)} pages) as read. JazakAllah khair!`);
     r.newBadges.forEach((b) => toast(`🏅 ${b.title}`, { description: b.desc }));
     if (r.caughtUp) toast.success("Comeback! You caught up.");

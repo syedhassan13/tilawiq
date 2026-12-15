@@ -1,4 +1,5 @@
 "use client";
+import { assignWeekdays } from "@/lib/engine/calendar";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Timer } from "lucide-react";
@@ -59,7 +60,7 @@ export default function Onboarding() {
   const [routines, setRoutines] = useState<Routine[]>(() => ["university", "weekend"].map((id) => ROUTINE_TEMPLATES.find((t) => t.id === id)!.build()));
   const [open, setOpen] = useState<string | null>(null);
 
-  const addTemplate = (id: string) => setRoutines((r) => [...r, ROUTINE_TEMPLATES.find((t) => t.id === id)!.build()]);
+  const addTemplate = (id: string) => setRoutines((r) => assignWeekdays(r, [ROUTINE_TEMPLATES.find((t) => t.id === id)!.build()]));
 
   // ----- draft plan for the review step (runs the real engine in the browser)
   const draft = useMemo(() => {
@@ -220,7 +221,7 @@ export default function Onboarding() {
               <AiRoutineImport
                 ctx={times}
                 onAdd={(r, prefs) => {
-                  setRoutines((x) => [...x, ...r]);
+                  setRoutines((x) => assignWeekdays(x, r));
                   if (prefs?.taraweeh) {
                     setTaraweeh(true);
                     if (prefs.taraweehRakat) setTaraweehDur(prefs.taraweehRakat <= 8 ? 45 : 75);
@@ -247,7 +248,7 @@ export default function Onboarding() {
                   </button>
                   {open === r.id ? (
                     <div className="mt-3">
-                      <RoutineEditor routine={r} times={times} onChange={(nr) => setRoutines((x) => x.map((y) => (y.id === r.id ? nr : y)))} onDelete={() => setRoutines((x) => x.filter((y) => y.id !== r.id))} />
+                      <RoutineEditor routine={r} times={times} onChange={(nr) => setRoutines((x) => assignWeekdays(x, [nr]))} onDelete={() => setRoutines((x) => x.filter((y) => y.id !== r.id))} />
                     </div>
                   ) : (
                     <Timeline blocks={r.blocks} className="mt-2" />
